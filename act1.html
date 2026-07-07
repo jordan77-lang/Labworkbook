@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITE Field Terminal — Act 1: Salt in the Rainforest</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<style>
+  :root{
+    --bg:#eef2f7; --bg-grid:rgba(30,64,175,.05);
+    --surface:#ffffff; --surface-2:#f4f7fb; --edge:#d4dce8;
+    --ink:#152238; --ink-2:#44536b; --ink-3:#7b8aa0;
+    --accent:#0369a1; --accent-dim:rgba(3,105,161,.10);
+    --good:#047857; --warn:#b45309; --bad:#b91c1c;
+    --chart-data:#2563eb; --chart-ref:#64748b;
+    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --radius:10px;
+  }
+  [data-theme="dark"]{
+    --bg:#070d1a; --bg-grid:rgba(56,189,248,.045);
+    --surface:#0d1526; --surface-2:#111c33; --edge:#1e2f52;
+    --ink:#e6edf7; --ink-2:#9fb0ca; --ink-3:#64748b;
+    --accent:#38bdf8; --accent-dim:rgba(56,189,248,.14);
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --chart-data:#3b82f6; --chart-ref:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:var(--sans); color:var(--ink); background:var(--bg);
+    background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:32px 32px; line-height:1.55; min-height:100vh;
+  }
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem 1rem;z-index:99;border-radius:0 0 8px 0}
+  .skip:focus{left:0}
+  header{
+    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;
+    padding:.65rem 1.1rem;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);
+  }
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--mono)}
+  .brand .sigil{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:.85rem;letter-spacing:.05em}
+  .brand b{font-size:.95rem;letter-spacing:.14em}
+  .brand small{display:block;color:var(--ink-2);font-size:.66rem;letter-spacing:.2em}
+  .spacer{flex:1}
+  .agent-field{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-2)}
+  .agent-field input{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.4rem .6rem;font-family:var(--mono);font-size:.85rem;width:11.5rem}
+  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;padding:.45rem .7rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);letter-spacing:.05em;text-decoration:none}
+  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .progress-wrap{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-family:var(--mono);color:var(--ink-2)}
+  .progress-bar{width:120px;height:8px;background:var(--surface-2);border:1px solid var(--edge);border-radius:99px;overflow:hidden}
+  .progress-bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
+
+  .shell{max-width:1180px;margin:0 auto;padding:1.2rem;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1.2rem;align-items:start}
+  main{min-width:0}
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+  .tabs button{background:var(--surface);border:1px solid var(--edge);color:var(--ink-2);padding:.55rem .95rem;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em}
+  .tabs button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+  .tabs .done-count{opacity:.75;font-size:.68rem}
+  .panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1.3rem 1.4rem;margin-bottom:1.1rem}
+  .panel[hidden]{display:none}
+  h1{font-size:1.15rem;font-family:var(--mono);letter-spacing:.08em;margin:.1rem 0 .4rem}
+  h2{font-size:.98rem;font-family:var(--mono);letter-spacing:.06em;color:var(--accent);margin:0 0 .55rem}
+  h3{font-size:.9rem;margin:0 0 .35rem}
+  .stamp{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.22em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:.12rem .5rem;margin-bottom:.6rem}
+  .memo p{color:var(--ink-2);font-size:.92rem;margin:.5rem 0}
+  .memo .sig{font-family:var(--mono);color:var(--ink);font-size:.85rem;margin-top:1rem}
+  .objectives{margin:.6rem 0 .2rem;padding-left:1.2rem;color:var(--ink-2);font-size:.92rem}
+  .objectives li{margin:.25rem 0}
+  .stepcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem;margin:1rem 0}
+  .stepcard .steptag{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;color:var(--accent);display:block;margin-bottom:.25rem}
+  .stepcard p.help{color:var(--ink-2);font-size:.86rem;margin:.3rem 0 .8rem}
+  .formula-note{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);background:var(--surface);border:1px dashed var(--edge);border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 .8rem;overflow-x:auto;white-space:nowrap}
+  table.data{width:100%;border-collapse:collapse;font-size:.88rem}
+  table.data caption{text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--ink-2);padding-bottom:.45rem}
+  table.data th,table.data td{border:1px solid var(--edge);padding:.5rem .65rem;text-align:left;vertical-align:middle}
+  table.data thead th{background:var(--surface);font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
+  table.data th[scope="row"]{font-weight:500}
+  .cellref{display:inline-block;font-family:var(--mono);font-size:.66rem;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;padding:0 .32rem;margin-left:.45rem;vertical-align:middle;letter-spacing:.05em}
+  .unit{color:var(--ink-3);font-family:var(--mono);font-size:.78rem;white-space:nowrap}
+  .given{font-family:var(--mono);color:var(--ink-2)}
+  input.cell,select.cell{width:100%;min-width:7rem;background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-family:var(--mono);font-size:.9rem}
+  input.cell:focus,select.cell:focus,.agent-field input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  input.cell.err{border-color:var(--bad)}
+  .evalchip{display:block;font-family:var(--mono);font-size:.74rem;margin-top:.3rem;color:var(--good)}
+  .evalchip.err{color:var(--bad)}
+  .fxhint{background:none;border:none;color:var(--ink-3);font-family:var(--mono);font-size:.7rem;cursor:pointer;padding:.15rem 0 0;text-decoration:underline dotted}
+  .fxhint:hover{color:var(--accent)}
+  .chartbox{margin-top:1rem;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:.9rem 1rem}
+  .chartbox h3{font-family:var(--mono);font-size:.76rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .chartbox .empty{color:var(--ink-3);font-size:.82rem;font-family:var(--mono);padding:1.2rem 0;text-align:center}
+  .chart-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.6rem}
+  .carryover{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:.4rem}
+  .carrychip{background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:.5rem .8rem;font-size:.8rem;min-width:10rem}
+  .carrychip b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;color:var(--ink-2);text-transform:uppercase;margin-bottom:.15rem}
+  .carrychip .cv{font-family:var(--mono);font-size:.95rem;color:var(--ink)}
+  .carrychip .cv.missing{color:var(--warn)}
+  .fitbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.5rem .9rem;font-family:var(--mono);font-size:.76rem;cursor:pointer;letter-spacing:.05em}
+  .fitbtn[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+  .fit-eq{font-family:var(--mono);font-size:.8rem;color:var(--ink)}
+  .rail{position:sticky;top:72px}
+  .comms{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+  .comms header{position:static;display:flex;gap:.5rem;align-items:center;padding:.6rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--edge);backdrop-filter:none}
+  .comms header .dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 6px var(--good)}
+  .comms header b{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;color:var(--ink-2)}
+  .comms .feed{padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem;max-height:46vh;overflow-y:auto}
+  .msg{font-size:.82rem;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;padding:.5rem .7rem;color:var(--ink-2)}
+  .msg b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--accent);margin-bottom:.15rem}
+  .msg.warn{border-left-color:var(--warn)} .msg.warn b{color:var(--warn)}
+  .msg.good{border-left-color:var(--good)} .msg.good b{color:var(--good)}
+  .report-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:.9rem 0}
+  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;font-weight:700;letter-spacing:.06em;cursor:pointer}
+  [data-theme="dark"] .primary{color:#04121f}
+  .primary:hover{filter:brightness(1.12)}
+  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;cursor:pointer}
+  .ghost:hover{border-color:var(--accent);color:var(--accent)}
+  #reportStatus{font-family:var(--mono);font-size:.78rem;color:var(--ink-2)}
+  .stepnav{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:1.3rem;flex-wrap:wrap}
+  .stepnav .spacer{flex:1}
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem;margin-top:.8rem}
+  .sumcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;padding:.7rem .9rem;font-size:.82rem}
+  .sumcard b{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;color:var(--ink-2);display:block;margin-bottom:.3rem;text-transform:uppercase}
+  .sumcard .val{font-family:var(--mono);font-size:1.05rem;color:var(--ink)}
+  .sumcard .missing{color:var(--warn)}
+  footer{max-width:1180px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--ink-3);font-size:.72rem;font-family:var(--mono)}
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr}
+    .rail{position:static;order:-1}
+    .comms .feed{max-height:150px}
+  }
+  @media (max-width:640px){
+    header{padding:.55rem .8rem}
+    .agent-field input{width:8rem}
+    .panel{padding:1rem}
+    table.data,table.data tbody,table.data tr,table.data td,table.data th{display:block;width:100%}
+    table.data thead{display:none}
+    table.data tr{border:1px solid var(--edge);border-radius:8px;margin-bottom:.6rem;overflow:hidden}
+    table.data th[scope="row"]{border:none;background:var(--surface);width:100%;padding-bottom:.15rem}
+    table.data td{border:none;padding-top:.2rem}
+    table.data td[data-label]::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-bottom:.15rem}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{background:#fff;color:#000}
+    header,.tabs,.rail,.report-actions,.fxhint,footer,.stamp,.stepnav,.chart-actions{display:none!important}
+    .panel{display:block!important;border:none;padding:0;margin-bottom:1rem}
+    .panel[hidden]{display:block!important}
+    .stepcard{border:1px solid #999;background:#fff;break-inside:avoid}
+    table.data th,table.data td{border:1px solid #333;color:#000}
+    input.cell,select.cell{border:none;background:#fff;color:#000;font-weight:700}
+    .memo p,.objectives,h2{color:#000}
+    .cellref{color:#333;border-color:#999}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to mission content</a>
+
+<header>
+  <div class="brand">
+    <span class="sigil" aria-hidden="true">ITE</span>
+    <span><b>ITE FIELD TERMINAL</b><small>MOD 1 · ACT 1 · OPERATION: CHAMELEON CODE</small></span>
+  </div>
+  <a class="hbtn" href="index.html">&#9666; MISSIONS</a>
+  <div class="spacer"></div>
+  <label class="agent-field">Agent
+    <input id="agentName" type="text" placeholder="name / ID" autocomplete="name" aria-label="Agent name for the mission report">
+  </label>
+  <div class="progress-wrap">
+    <span id="progressText">0 / 9</span>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" aria-label="Data fields completed" id="progressBar"><div></div></div>
+  </div>
+  <button class="hbtn" id="themeBtn" aria-pressed="false">THEME</button>
+  <button class="hbtn" id="resetBtn">RESET</button>
+</header>
+
+<div class="shell">
+<main id="main">
+
+  <nav class="tabs" role="tablist" aria-label="Mission sections">
+    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">01 · BRIEFING</button>
+    <button role="tab" id="tab-cal" aria-controls="panel-cal" aria-selected="false">02 · CALIBRATION <span class="done-count" id="dcCal"></span></button>
+    <button role="tab" id="tab-soil" aria-controls="panel-soil" aria-selected="false">03 · SOIL SAMPLE <span class="done-count" id="dcSoil"></span></button>
+    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false">04 · REPORT</button>
+  </nav>
+
+  <!-- ═══ BRIEFING ═══ -->
+  <section class="panel memo" id="panel-brief" role="tabpanel" aria-labelledby="tab-brief">
+    <span class="stamp">LEVEL 1 CLEARANCE // EYES ONLY</span>
+    <h1>MISSION MEMO — SALT IN THE RAINFOREST</h1>
+    <p>Agent — the fire at the Centurion facility was no accident. Someone stole the Chameleon
+    Code's source drives and torched the server room to cover their tracks. OTIS found gasoline
+    residue and a footprint, and the XRF scan of soil in that footprint turned up something that
+    should not exist a thousand kilometers from the nearest ocean: <b>sodium and chlorine — sea salt.</b></p>
+    <p>The salinity of the soil clinging to that footprint is a chemical fingerprint of wherever our
+    arsonist has been. Salinity is difficult to read directly at trace levels, but dissolved salt
+    conducts electricity — the more salt, the higher the conductivity. If you calibrate the
+    relationship with known standards, an unknown becomes a single measurement.</p>
+    <ul class="objectives">
+      <li>Prepare five NaCl standard solutions and measure the <b>conductivity</b> of each.</li>
+      <li>Plot a <b>calibration curve</b> and fit a trendline to find its slope and intercept.</li>
+      <li>Measure the soil extract's conductivity and <b>estimate its salinity</b> to trace the suspect.</li>
+    </ul>
+    <p class="sig">— Dr. Susan Forrestal, ITE Field Director</p>
+    <div class="stepcard">
+      <span class="steptag">HOW THIS TERMINAL WORKS</span>
+      <p class="help">Every measurement you log gets a short name, shown beside the field
+      (<span class="cellref">cond1</span>). Fields marked <b>ƒx</b> accept a formula built from those
+      names — type <code>=slope*condU+intercept</code> and the terminal calculates it live. The
+      calibration chart draws itself as you enter data, with the axes already set up for this
+      method. Answer all memo questions in Canvas as usual.</p>
+    </div>
+    <div class="stepnav">
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-cal">BEGIN CALIBRATION →</button>
+    </div>
+  </section>
+
+  <!-- ═══ CALIBRATION ═══ -->
+  <section class="panel" id="panel-cal" role="tabpanel" aria-labelledby="tab-cal" hidden>
+    <h1>STEP 1 — BUILD THE CALIBRATION CURVE</h1>
+    <p style="color:var(--ink-2);font-size:.9rem">Each standard was prepared by dissolving a known
+    mass of NaCl. Measure the conductivity of each solution with the probe and record it below —
+    the chart plots each point as you type.</p>
+
+    <div class="stepcard">
+      <span class="steptag">TABLE 1 · CONDUCTIVITY OF NaCl STANDARDS</span>
+      <table class="data">
+        <caption>Five standards of known salinity</caption>
+        <thead><tr><th scope="col">Solution</th><th scope="col">NaCl mass (g)</th><th scope="col">Approx. salinity (‰)</th><th scope="col">Measured conductivity (µS/cm)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Solution 1</th><td data-label="NaCl mass (g)" class="given">0.5</td><td data-label="Salinity (‰)" class="given">25.0</td>
+              <td data-label="Conductivity"><input class="cell" id="S_C1" inputmode="decimal" aria-label="Measured conductivity of solution 1 in microsiemens per centimeter"><span class="cellref">cond1</span></td></tr>
+          <tr><th scope="row">Solution 2</th><td data-label="NaCl mass (g)" class="given">0.6</td><td data-label="Salinity (‰)" class="given">30.0</td>
+              <td data-label="Conductivity"><input class="cell" id="S_C2" inputmode="decimal" aria-label="Measured conductivity of solution 2"><span class="cellref">cond2</span></td></tr>
+          <tr><th scope="row">Solution 3</th><td data-label="NaCl mass (g)" class="given">0.7</td><td data-label="Salinity (‰)" class="given">35.0</td>
+              <td data-label="Conductivity"><input class="cell" id="S_C3" inputmode="decimal" aria-label="Measured conductivity of solution 3"><span class="cellref">cond3</span></td></tr>
+          <tr><th scope="row">Solution 4</th><td data-label="NaCl mass (g)" class="given">0.8</td><td data-label="Salinity (‰)" class="given">40.0</td>
+              <td data-label="Conductivity"><input class="cell" id="S_C4" inputmode="decimal" aria-label="Measured conductivity of solution 4"><span class="cellref">cond4</span></td></tr>
+          <tr><th scope="row">Solution 5</th><td data-label="NaCl mass (g)" class="given">0.9</td><td data-label="Salinity (‰)" class="given">45.0</td>
+              <td data-label="Conductivity"><input class="cell" id="S_C5" inputmode="decimal" aria-label="Measured conductivity of solution 5"><span class="cellref">cond5</span></td></tr>
+        </tbody>
+      </table>
+      <div class="chartbox">
+        <h3>Calibration curve — salinity vs. conductivity</h3>
+        <div id="calChart" role="img" aria-label="Scatter chart of salinity against measured conductivity"></div>
+        <div class="chart-actions">
+          <button type="button" class="fitbtn" id="fitBtn" aria-pressed="false">SHOW TRENDLINE</button>
+          <span class="fit-eq" id="fitEq" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">READING THE LINE · SLOPE &amp; INTERCEPT</span>
+      <p class="help">Your calibration line is described by two numbers, and you can read both from
+      the graph:</p>
+      <p class="help"><b>Slope</b> — how much the salinity changes for each unit of conductivity
+      (the steepness of the line). Pick two points that sit on the line, far apart, and divide the
+      <em>rise</em> by the <em>run</em>:</p>
+      <div class="formula-note">slope = (salinity₂ − salinity₁) ÷ (conductivity₂ − conductivity₁)</div>
+      <p class="help"><b>Intercept</b> — where the line crosses the salinity axis, at a conductivity
+      of zero. Follow the line left until conductivity = 0 and read off the salinity value. A small
+      intercept near zero makes physical sense here: almost no dissolved salt, almost no conductivity.</p>
+      <p class="help">Turn on the trendline above to check yourself — its equation shows the
+      best-fit slope and intercept computed from all five points. Record your values here; they
+      carry forward automatically to the soil-sample step.</p>
+      <table class="data">
+        <caption>Linear fit of the calibration curve</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">slope <span class="cellref">slope</span></th>
+              <td data-label="Value"><input class="cell" id="S_SLOPE" inputmode="decimal" aria-label="Slope of the trendline in permille per microsiemens per centimeter"></td>
+              <td data-label="Unit" class="unit">‰ per µS/cm</td></tr>
+          <tr><th scope="row">intercept <span class="cellref">intercept</span></th>
+              <td data-label="Value"><input class="cell" id="S_INT" inputmode="decimal" aria-label="Intercept of the trendline in permille"></td>
+              <td data-label="Unit" class="unit">‰</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-brief">← BRIEFING</button>
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-soil">CONTINUE TO SOIL SAMPLE →</button>
+    </div>
+  </section>
+
+  <!-- ═══ SOIL SAMPLE ═══ -->
+  <section class="panel" id="panel-soil" role="tabpanel" aria-labelledby="tab-soil" hidden>
+    <h1>STEP 2 — ESTIMATE THE SOIL SAMPLE'S SALINITY</h1>
+    <p style="color:var(--ink-2);font-size:.9rem">Measure the conductivity of the soil-extract
+    solution recovered from the footprint, then use your calibration curve to convert that reading
+    into a salinity estimate.</p>
+
+    <div class="stepcard">
+      <span class="steptag">YOUR CALIBRATION — CARRIED OVER FROM STEP 1</span>
+      <div class="carryover" id="carryOver"></div>
+      <div class="chartbox">
+        <h3>Calibration curve — with your soil sample</h3>
+        <div id="soilChart" role="img" aria-label="Calibration curve repeated from step 1, with the soil sample estimate marked"></div>
+      </div>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">TABLE 3 · SOIL EXTRACT</span>
+      <div class="formula-note">estimated salinity (‰) = slope × measured conductivity + intercept</div>
+      <table class="data">
+        <caption>Unknown sample measurement</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">measured conductivity <span class="cellref">condU</span></th>
+              <td data-label="Value"><input class="cell" id="S_CU" inputmode="decimal" aria-label="Measured conductivity of the soil extract"></td>
+              <td data-label="Unit" class="unit">µS/cm</td></tr>
+          <tr><th scope="row">estimated salinity <span class="cellref">estSal</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Value">
+                <input class="cell" id="S_EST" aria-label="Estimated salinity of the soil extract. Accepts a formula such as =slope*condU+intercept" aria-describedby="fx_EST">
+                <span class="evalchip" id="eval_EST" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_EST" data-fx="=slope*condU+intercept" data-for="S_EST">hint: try a formula like =slope*condU+intercept</button>
+              </td>
+              <td data-label="Unit" class="unit">‰</td></tr>
+        </tbody>
+      </table>
+      <p class="help" style="color:var(--ink-2);font-size:.84rem;margin-top:.7rem">For reference:
+      open-ocean seawater is ≈ 35‰. Your estimate appears on the calibration chart above as a
+      diamond marker — check that it lands on the trendline.</p>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-cal">← CALIBRATION</button>
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-report">CONTINUE TO REPORT →</button>
+    </div>
+  </section>
+
+  <!-- ═══ REPORT ═══ -->
+  <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+    <h1>MISSION REPORT — EXPORT</h1>
+    <p style="color:var(--ink-2);font-size:.9rem">Review your evidence, then download the PDF report
+    and submit it in Canvas with your memo answers. Formula fields record both the value <em>and</em>
+    the formula you used.</p>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="report-actions">
+      <button class="primary" id="pdfBtn">⬇ DOWNLOAD PDF REPORT</button>
+      <button class="ghost" id="printBtn">PRINT VIEW</button>
+      <span id="reportStatus" role="status"></span>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-soil">← SOIL SAMPLE</button>
+    </div>
+  </section>
+
+</main>
+
+<aside class="rail" aria-label="Lab support channel">
+  <div class="comms">
+    <header><span class="dot" aria-hidden="true"></span><b>RODNEY · SECURE CHANNEL</b></header>
+    <div class="feed" id="commsFeed" aria-live="polite"></div>
+  </div>
+</aside>
+</div>
+
+<footer>ITE FIELD TERMINAL v0.2 · Act 1 proof of concept · data stays on this device (autosaved locally) · report exports to PDF</footer>
+
+<script>
+"use strict";
+/* ═════════ state & persistence ═════════ */
+const STORE_KEY = "ite-salinity-v1";
+const SALINITY = [25.0, 30.0, 35.0, 40.0, 45.0];     // ‰, fixed standards
+const COND_IDS = ["S_C1","S_C2","S_C3","S_C4","S_C5"];
+const ALL_CELLS = [...COND_IDS, "S_SLOPE", "S_INT", "S_CU", "S_EST"];
+const FORMULA_CELLS = ["S_EST"];
+const NAME_MAP = {
+  COND1:"S_C1", COND2:"S_C2", COND3:"S_C3", COND4:"S_C4", COND5:"S_C5",
+  SLOPE:"S_SLOPE", INTERCEPT:"S_INT", CONDU:"S_CU", ESTSAL:"S_EST"
+};
+let state = { agent:"", theme:"light", tab:"tab-brief", fit:false, cells:{} };
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch(e){}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+const $ = id => document.getElementById(id);
+
+/* ═════════ formula engine (named values, + - * / parentheses) ═════════ */
+function tokenize(src){
+  const toks=[]; let i=0; src=src.replace(/\s+/g,"");
+  while(i<src.length){
+    const c=src[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++;
+      const n=parseFloat(src.slice(i,j)); if(isNaN(n)) throw new Error("bad number"); toks.push({t:"num",v:n}); i=j; }
+    else if(/[A-Za-z]/.test(c)){ let j=i; while(j<src.length && /[A-Za-z0-9]/.test(src[j])) j++;
+      toks.push({t:"ref",v:src.slice(i,j).toUpperCase()}); i=j; }
+    else if("+-*/()".includes(c)){ toks.push({t:c}); i++; }
+    else throw new Error("unexpected “"+c+"”");
+  }
+  return toks;
+}
+function evalFormula(src, getRef){
+  const toks = tokenize(src); let pos=0;
+  const peek = () => toks[pos];
+  function expr(){ let v=term();
+    while(peek() && (peek().t==="+"||peek().t==="-")){ const op=toks[pos++].t, r=term(); v = op==="+" ? v+r : v-r; }
+    return v; }
+  function term(){ let v=factor();
+    while(peek() && (peek().t==="*"||peek().t==="/")){ const op=toks[pos++].t, r=factor();
+      if(op==="/" && r===0) throw new Error("division by zero"); v = op==="*" ? v*r : v/r; }
+    return v; }
+  function factor(){
+    const tk=toks[pos++];
+    if(!tk) throw new Error("incomplete formula");
+    if(tk.t==="num") return tk.v;
+    if(tk.t==="ref"){ const v=getRef(tk.v); if(v==null||isNaN(v)) throw new Error(tk.v.toLowerCase()+" is empty"); return v; }
+    if(tk.t==="-") return -factor();
+    if(tk.t==="+") return factor();
+    if(tk.t==="("){ const v=expr(); if(!peek()||toks[pos++].t!==")") throw new Error("missing )"); return v; }
+    throw new Error("unexpected token");
+  }
+  const v=expr();
+  if(pos<toks.length) throw new Error("unexpected extra input");
+  if(!isFinite(v)) throw new Error("not a finite number");
+  return v;
+}
+const _visiting = new Set();
+function cellValue(name){
+  const key = String(name).toUpperCase();
+  const id = NAME_MAP[key];
+  if(!id) throw new Error("unknown name “"+name+"”");
+  if(_visiting.has(key)) return null;
+  const raw = state.cells[id];
+  if(raw==null || raw==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")){
+    _visiting.add(key);
+    try { return evalFormula(s.slice(1), cellValue); }
+    catch(e){ return null; }
+    finally { _visiting.delete(key); }
+  }
+  const n=parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function val(name){ try { return cellValue(name); } catch(e){ return null; } }
+const fmt = v => v==null ? null : Number(v.toPrecision(4));
+
+/* ═════════ least-squares fit (best-fit trendline) ═════════ */
+function fitPoints(){
+  const pts=[];
+  COND_IDS.forEach((id,i)=>{ const x=val("COND"+(i+1)); if(x!=null) pts.push([x, SALINITY[i]]); });
+  return pts;
+}
+function linFit(pts){
+  const n=pts.length; if(n<2) return null;
+  let sx=0,sy=0,sxx=0,sxy=0;
+  pts.forEach(([x,y])=>{ sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; });
+  const denom=n*sxx-sx*sx; if(denom===0) return null;
+  const m=(n*sxy-sx*sy)/denom, b=(sy-m*sx)/n;
+  const meanY=sy/n; let ssRes=0, ssTot=0;
+  pts.forEach(([x,y])=>{ ssRes+=(y-(m*x+b))**2; ssTot+=(y-meanY)**2; });
+  const r2 = ssTot===0 ? 1 : 1-ssRes/ssTot;
+  return {m,b,r2,n};
+}
+
+/* ═════════ wiring ═════════ */
+function initCells(){
+  ALL_CELLS.forEach(id=>{
+    const el=$(id); if(!el) return;
+    if(state.cells[id]!=null) el.value=state.cells[id];
+    el.addEventListener("input", ()=>{ state.cells[id]=el.value; onChange(); save(); });
+    el.addEventListener("change",()=>{ state.cells[id]=el.value; onChange(); save(); });
+  });
+  document.querySelectorAll(".fxhint").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const input=$(btn.dataset.for);
+      if(!input.value){ input.value=btn.dataset.fx; state.cells[input.id]=input.value; onChange(); save(); }
+      input.focus();
+    });
+  });
+  const agent=$("agentName");
+  agent.value=state.agent||"";
+  agent.addEventListener("input", ()=>{ state.agent=agent.value; save(); });
+  const fitBtn=$("fitBtn");
+  fitBtn.addEventListener("click", ()=>{
+    state.fit=!state.fit; fitBtn.setAttribute("aria-pressed",state.fit); save(); refreshChart();
+  });
+  fitBtn.setAttribute("aria-pressed",!!state.fit);
+}
+function onChange(){
+  refreshFormulaChips();
+  refreshChart();
+  refreshProgress();
+  refreshNudges();
+  refreshSummary();
+}
+
+/* ═════════ formula chips ═════════ */
+function refreshFormulaChips(){
+  FORMULA_CELLS.forEach(id=>{
+    const chipId="eval_"+id.slice(2), input=$(id), chip=$(chipId);
+    const raw=(state.cells[id]||"").trim();
+    input.classList.remove("err");
+    if(!raw){ chip.textContent=""; chip.className="evalchip"; return; }
+    if(raw.startsWith("=")){
+      try{
+        const v=evalFormula(raw.slice(1), cellValue);
+        chip.textContent="= "+fmt(v)+" ‰"; chip.className="evalchip";
+      }catch(e){
+        chip.textContent="⚠ "+e.message; chip.className="evalchip err"; input.classList.add("err");
+      }
+    } else if(isNaN(parseFloat(raw))){
+      chip.textContent="⚠ enter a number or a formula starting with ="; chip.className="evalchip err"; input.classList.add("err");
+    } else { chip.textContent=""; chip.className="evalchip"; }
+  });
+}
+
+/* ═════════ chart: scatter + optional trendline + soil marker ═════════ */
+function refreshChart(){
+  const box=$("calChart"), soilBox=$("soilChart"), eq=$("fitEq");
+  const pts=fitPoints();
+  const soilX=val("CONDU"), soilY=val("ESTSAL");
+  refreshCarryOver();
+  if(!pts.length && soilX==null){
+    box.innerHTML='<p class="empty">Enter conductivity readings in Table 1 to plot the standards.</p>';
+    soilBox.innerHTML='<p class="empty">Your calibration curve from Step 1 will appear here.</p>';
+    eq.textContent="";
+    return;
+  }
+  const fit=linFit(pts);
+  const xs=pts.map(p=>p[0]); if(soilX!=null) xs.push(soilX);
+  const xmax=Math.max(...xs)*1.15 || 10;
+  const ymax=50;
+  const W=560,H=300,padL=46,padB=42,padT=14,padR=18,plotW=W-padL-padR,plotH=H-padT-padB;
+  const X=x=>padL+(x/xmax)*plotW, Y=y=>padT+plotH-(y/ymax)*plotH;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  for(let i=0;i<=5;i++){
+    const gy=Y(ymax*i/5);
+    s+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="var(--edge)" stroke-width="1"/>';
+    s+='<text x="'+(padL-7)+'" y="'+(gy+4)+'" text-anchor="end" font-size="11" font-family="var(--mono)" fill="var(--ink-3)">'+(ymax*i/5)+'</text>';
+  }
+  for(let i=0;i<=4;i++){
+    const gx=X(xmax*i/4);
+    s+='<line x1="'+gx+'" y1="'+padT+'" x2="'+gx+'" y2="'+(padT+plotH)+'" stroke="var(--edge)" stroke-width="1"/>';
+    s+='<text x="'+gx+'" y="'+(padT+plotH+16)+'" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--ink-3)">'+fmt(xmax*i/4)+'</text>';
+  }
+  s+='<text x="'+(padL+plotW/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="var(--ink-2)">conductivity (µS/cm)</text>';
+  s+='<text x="12" y="'+(padT+plotH/2)+'" text-anchor="middle" font-size="11" fill="var(--ink-2)" transform="rotate(-90 12 '+(padT+plotH/2)+')">salinity (‰)</text>';
+  if(state.fit && fit){
+    const y0=fit.m*0+fit.b, y1=fit.m*xmax+fit.b;
+    s+='<line x1="'+X(0)+'" y1="'+Y(Math.max(0,Math.min(ymax,y0)))+'" x2="'+X(xmax)+'" y2="'+Y(Math.max(0,Math.min(ymax,y1)))+'" stroke="var(--chart-ref)" stroke-width="2" stroke-dasharray="6 5"/>';
+  }
+  pts.forEach(([x,y],i)=>{
+    s+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="5.5" fill="var(--chart-data)" stroke="var(--surface)" stroke-width="2"><title>Solution: '+fmt(x)+' µS/cm, '+y+' ‰</title></circle>';
+  });
+  if(soilX!=null && soilY!=null && soilY>=0 && soilY<=ymax){
+    const dx=X(soilX), dy=Y(soilY);
+    s+='<path d="M'+dx+' '+(dy-7)+' L'+(dx+7)+' '+dy+' L'+dx+' '+(dy+7)+' L'+(dx-7)+' '+dy+' Z" fill="var(--warn)" stroke="var(--surface)" stroke-width="2"><title>Soil sample: '+fmt(soilX)+' µS/cm, '+fmt(soilY)+' ‰</title></path>';
+    s+='<text x="'+(dx+10)+'" y="'+(dy-8)+'" font-size="11" font-family="var(--mono)" fill="var(--ink)">soil</text>';
+  }
+  s+='</svg>';
+  box.innerHTML=s;
+  soilBox.innerHTML=s;
+  if(state.fit && fit){
+    eq.textContent="trendline: salinity = "+fmt(fit.m)+" × conductivity + "+fmt(fit.b)+"   (R² = "+fit.r2.toFixed(4)+", n = "+fit.n+")";
+  } else if(state.fit){
+    eq.textContent="trendline needs at least two plotted points";
+  } else eq.textContent="";
+  const desc="Scatter chart of salinity in permille against conductivity in microsiemens per centimeter. "+
+    pts.length+" of 5 standards plotted."+
+    (state.fit&&fit ? " Trendline slope "+fmt(fit.m)+", intercept "+fmt(fit.b)+", R squared "+fit.r2.toFixed(4)+"." : "")+
+    (soilX!=null&&soilY!=null ? " Soil sample marked at "+fmt(soilX)+" microsiemens, estimated "+fmt(soilY)+" permille." : "");
+  box.setAttribute("aria-label",desc);
+  soilBox.setAttribute("aria-label",desc);
+}
+/* carried-over slope & intercept chips shown in the soil-sample step */
+function refreshCarryOver(){
+  const el=$("carryOver"); if(!el) return;
+  const chips=[
+    ["slope","SLOPE","‰ per µS/cm"],
+    ["intercept","INTERCEPT","‰"]
+  ].map(([label,name,unit])=>{
+    const v=val(name);
+    return '<div class="carrychip"><b>your '+label+'</b><span class="cv '+(v==null?"missing":"")+'">'+
+      (v==null ? "— record it in Step 1 —" : fmt(v)+" "+unit)+'</span></div>';
+  }).join("");
+  el.innerHTML=chips;
+}
+
+/* ═════════ progress ═════════ */
+function filledCount(ids){ return ids.filter(id=>{ const v=state.cells[id]; return v!=null && String(v).trim()!==""; }).length; }
+function refreshProgress(){
+  const total=ALL_CELLS.length, done=filledCount(ALL_CELLS);
+  $("progressText").textContent=done+" / "+total;
+  const bar=$("progressBar");
+  bar.setAttribute("aria-valuenow",done);
+  bar.firstElementChild.style.width=(100*done/total)+"%";
+  const cal=[...COND_IDS,"S_SLOPE","S_INT"], soil=["S_CU","S_EST"];
+  $("dcCal").textContent=filledCount(cal)+"/"+cal.length;
+  $("dcSoil").textContent=filledCount(soil)+"/"+soil.length;
+}
+
+/* ═════════ Rodney nudges ═════════ */
+const RULES=[
+  {test:()=>COND_IDS.some((id,i)=>{ const v=val("COND"+(i+1)); return v!=null&&v<=0; }),
+   level:"warn", msg:"A conductivity at or below zero isn't physical — check the probe and re-read that standard."},
+  {test:()=>{ const vs=COND_IDS.map((id,i)=>val("COND"+(i+1))); if(vs.some(v=>v==null))return false;
+     for(let i=1;i<5;i++){ if(vs[i]<=vs[i-1]) return true; } return false; },
+   level:"warn", msg:"Your conductivities don't rise steadily with salinity. More dissolved salt should always conduct more — re-measure any reading that breaks the trend."},
+  {test:()=>{ const f=linFit(fitPoints()); const s=val("SLOPE"); return f&&f.n>=4&&s!=null&&Math.abs(s-f.m)>Math.abs(f.m)*0.05; },
+   level:"warn", msg:"Your recorded slope doesn't match the trendline on the chart. Turn the trendline on and copy the slope from its equation."},
+  {test:()=>{ const f=linFit(fitPoints()); const b=val("INTERCEPT"); return f&&f.n>=4&&b!=null&&Math.abs(b-f.b)>3; },
+   level:"warn", msg:"Your recorded intercept looks off compared with the trendline equation — re-check Table 2."},
+  {test:()=>{ const f=linFit(fitPoints()); return f&&f.n===5&&f.r2<0.95; },
+   level:"warn", msg:"R² is below 0.95 — one of your standards may be an outlier. A clean calibration hugs the line."},
+  {test:()=>{ const s=val("SLOPE"),c=val("CONDU"),b=val("INTERCEPT"),e=val("ESTSAL");
+     return s!=null&&c!=null&&b!=null&&e!=null&&Math.abs(e-(s*c+b))>0.5; },
+   level:"warn", msg:"Your estimated salinity doesn't match slope × conductivity + intercept. Try the formula =slope*condU+intercept."},
+  {test:()=>{ const e=val("ESTSAL"); return e!=null&&(e<0||e>60); },
+   level:"warn", msg:"That salinity estimate is outside any plausible range for this mission. Check the slope, intercept, and conductivity you used."},
+  {test:()=>{ const s=val("SLOPE"),c=val("CONDU"),b=val("INTERCEPT"),e=val("ESTSAL");
+     return s!=null&&c!=null&&b!=null&&e!=null&&Math.abs(e-(s*c+b))<=0.5; },
+   level:"good", msg:"Estimate locked in, Agent. Compare it with seawater (≈ 35‰) — does the footprint's story hold together? Export your report when ready."},
+];
+function refreshNudges(){
+  const feed=$("commsFeed");
+  const active=RULES.filter(r=>{ try{return r.test();}catch(e){return false;} });
+  const warns=active.filter(r=>r.level==="warn").slice(0,3);
+  const goods=active.filter(r=>r.level==="good");
+  let html="";
+  if(!filledCount(ALL_CELLS)){
+    html='<div class="msg"><b>RODNEY</b>Greetings, fellow scientist! Measure each standard with the conductivity probe and watch your calibration curve build itself. I\'ll flag anything that looks off.</div>';
+  }
+  warns.forEach(r=>{ html+='<div class="msg warn"><b>RODNEY · CHECK</b>'+r.msg+'</div>'; });
+  goods.forEach(r=>{ html+='<div class="msg good"><b>RODNEY · CONFIRMED</b>'+r.msg+'</div>'; });
+  if(!html) html='<div class="msg"><b>RODNEY</b>Steady progress. Five standards, one trendline, one unknown — that\'s the whole method.</div>';
+  feed.innerHTML=html;
+}
+
+/* ═════════ report ═════════ */
+function displayVal(id){
+  const raw=state.cells[id];
+  if(raw==null||String(raw).trim()==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")){
+    try{ return {v:String(fmt(evalFormula(s.slice(1), cellValue))), fx:s}; }
+    catch(e){ return {v:"(formula error)", fx:s}; }
+  }
+  return {v:s, fx:null};
+}
+function refreshSummary(){
+  const g=$("summaryGrid"); if(!g) return;
+  const f=linFit(fitPoints());
+  const items=[
+    ["standards measured", null, filledCount(COND_IDS)+" / 5"],
+    ["trendline fit", null, f ? "R² = "+f.r2.toFixed(4) : null],
+    ["slope","S_SLOPE","‰ per µS/cm"],
+    ["intercept","S_INT","‰"],
+    ["soil conductivity","S_CU","µS/cm"],
+    ["estimated salinity","S_EST","‰"]
+  ];
+  g.innerHTML=items.map(([label,id,unitOrVal])=>{
+    if(id==null){
+      return '<div class="sumcard"><b>'+label+'</b><span class="val '+(unitOrVal?"":"missing")+'">'+(unitOrVal||"— pending —")+'</span></div>';
+    }
+    const d=displayVal(id);
+    return '<div class="sumcard"><b>'+label+'</b><span class="val '+(d?"":"missing")+'">'+
+      (d ? d.v+" "+unitOrVal+(d.fx?' <span style="font-size:.7rem;color:var(--ink-3)">'+d.fx+"</span>":"") : "— pending —")+'</span></div>';
+  }).join("");
+}
+/* rasterize the on-screen SVG chart for PDF embedding (CSS vars → print-safe hex) */
+const PDF_COLORS={
+  "var(--edge)":"#d4dce8","var(--ink)":"#152238","var(--ink-2)":"#44536b","var(--ink-3)":"#7b8aa0",
+  "var(--surface)":"#ffffff","var(--chart-data)":"#2563eb","var(--chart-ref)":"#64748b",
+  "var(--warn)":"#b45309","var(--mono)":"Courier New","var(--sans)":"Helvetica"
+};
+function chartPngForPdf(boxId,w,h){
+  const src=$(boxId);
+  let svg=src ? src.innerHTML.trim() : "";
+  if(!svg.startsWith("<svg")) return Promise.resolve(null);
+  for(const k in PDF_COLORS) svg=svg.split(k).join(PDF_COLORS[k]);
+  svg=svg.replace("<svg ",'<svg width="'+w+'" height="'+h+'" ');
+  return new Promise(resolve=>{
+    const img=new Image();
+    const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    img.onload=()=>{
+      const c=document.createElement("canvas"); c.width=w*2; c.height=h*2;
+      const ctx=c.getContext("2d");
+      ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src=url;
+  });
+}
+const REPORT_ROWS=[
+  ["Solution 1 (0.5 g NaCl, 25.0 permille) - conductivity","S_C1","uS/cm"],
+  ["Solution 2 (0.6 g NaCl, 30.0 permille) - conductivity","S_C2","uS/cm"],
+  ["Solution 3 (0.7 g NaCl, 35.0 permille) - conductivity","S_C3","uS/cm"],
+  ["Solution 4 (0.8 g NaCl, 40.0 permille) - conductivity","S_C4","uS/cm"],
+  ["Solution 5 (0.9 g NaCl, 45.0 permille) - conductivity","S_C5","uS/cm"],
+  ["Trendline slope","S_SLOPE","permille per uS/cm"],
+  ["Trendline intercept","S_INT","permille"],
+  ["Soil extract - measured conductivity","S_CU","uS/cm"],
+  ["Soil extract - estimated salinity","S_EST","permille"],
+];
+async function buildPdf(){
+  const status=$("reportStatus");
+  const lib=window.jspdf && window.jspdf.jsPDF;
+  if(!lib){ status.textContent="PDF library offline — opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  const chartPng=await chartPngForPdf("calChart",560,300);
+  const doc=new lib({unit:"pt",format:"letter"});
+  const W=doc.internal.pageSize.getWidth(), M=54, bottom=730; let y=64;
+  const ensure=h=>{ if(y+h>bottom){ doc.addPage(); y=64; } };
+  doc.setFont("courier","bold"); doc.setFontSize(14);
+  doc.text("ITE FIELD TERMINAL — MISSION DATA REPORT",M,y); y+=18;
+  doc.setFont("courier","normal"); doc.setFontSize(10);
+  doc.text("Operation: Chameleon Code  ·  Module 1, Act 1 — Soil Salinity",M,y); y+=14;
+  doc.text("Agent: "+(state.agent||"(unnamed)")+"    Exported: "+new Date().toLocaleString(),M,y); y+=10;
+  doc.setDrawColor(120); doc.line(M,y,W-M,y); y+=20;
+  doc.setFont("courier","bold"); doc.setFontSize(10.5);
+  doc.text("Calibration & unknown measurements",M,y); y+=6;
+  doc.setDrawColor(180); doc.line(M,y,W-M,y); y+=14;
+  doc.setFont("courier","normal"); doc.setFontSize(9.5);
+  REPORT_ROWS.forEach(([label,id,unit])=>{
+    ensure(16);
+    const d=displayVal(id);
+    const vtext=d ? d.v+" "+unit+(d.fx?"   ["+d.fx+"]":"") : "— not recorded —";
+    doc.text(label,M,y);
+    doc.text(vtext,W-M,y,{align:"right"});
+    y+=15;
+  });
+  const f=linFit(fitPoints());
+  if(f){
+    y+=8; ensure(30);
+    doc.setFont("courier","bold");
+    doc.text("Terminal-computed trendline (least squares)",M,y); y+=14;
+    doc.setFont("courier","normal");
+    doc.text("salinity = "+fmt(f.m)+" x conductivity + "+fmt(f.b)+"    R^2 = "+f.r2.toFixed(4)+"  (n = "+f.n+")",M,y); y+=15;
+  }
+  if(chartPng){
+    y+=8; ensure(272);
+    doc.setFont("courier","bold"); doc.setFontSize(10.5);
+    doc.text("Calibration chart",M,y); y+=8;
+    doc.addImage(chartPng,"PNG",M,y,460,246); y+=254;
+    doc.setFont("courier","normal"); doc.setFontSize(9.5);
+  }
+  ensure(30); y+=8;
+  doc.setFontSize(8.5); doc.setTextColor(120);
+  doc.text("Generated by ITE Field Terminal (proof of concept). Submit this report with your memo answers in Canvas.",M,y);
+  const agent=(state.agent||"agent").replace(/[^A-Za-z0-9_-]+/g,"_");
+  doc.save("ITE_Salinity_Report_"+agent+".pdf");
+  status.textContent="Report downloaded. Attach it to your Canvas submission.";
+}
+
+/* ═════════ tabs / theme / reset ═════════ */
+function initTabs(){
+  const tabs=[...document.querySelectorAll('[role="tab"]')];
+  function select(id, scroll){
+    tabs.forEach(t=>{
+      const on=t.id===id;
+      t.setAttribute("aria-selected",on);
+      $(t.getAttribute("aria-controls")).hidden=!on;
+    });
+    state.tab=id; save();
+    if(id==="tab-report") refreshSummary();
+    if(scroll){ window.scrollTo(0,0); $(id).focus({preventScroll:true}); }
+  }
+  tabs.forEach(t=>t.addEventListener("click",()=>select(t.id)));
+  document.querySelectorAll("[data-goto]").forEach(btn=>
+    btn.addEventListener("click",()=>select(btn.dataset.goto,true)));
+  select(state.tab && $(state.tab) ? state.tab : "tab-brief");
+}
+function initTheme(){
+  const btn=$("themeBtn");
+  function apply(){ document.documentElement.dataset.theme=state.theme; btn.setAttribute("aria-pressed",state.theme==="dark"); refreshChart(); }
+  btn.addEventListener("click",()=>{ state.theme=state.theme==="light"?"dark":"light"; save(); apply(); });
+  apply();
+}
+$("resetBtn").addEventListener("click",()=>{
+  if(confirm("Clear all recorded data on this device? This cannot be undone.")){
+    localStorage.removeItem(STORE_KEY);
+    location.reload();
+  }
+});
+$("pdfBtn").addEventListener("click",buildPdf);
+$("printBtn").addEventListener("click",()=>window.print());
+
+initCells();
+initTabs();
+initTheme();
+refreshFormulaChips();
+refreshChart();
+refreshProgress();
+refreshNudges();
+refreshSummary();
+</script>
+</body>
+</html>

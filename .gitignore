@@ -1,0 +1,8 @@
+# Instructor source materials — DO NOT PUBLISH (contain answer keys)
+*.pdf
+*.xlsx
+
+# Editor/system files
+.vscode/
+Thumbs.db
+.DS_Store

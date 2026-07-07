@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intro | Relative Frequency Training</title>
+    <meta name="description" content="Learn to estimate probability using relative frequency.">
+    <meta property="og:title" content="Relative Frequency Training">
+    <meta property="og:description" content="Learn to estimate probability from observations.">
+    <meta property="og:type" content="website">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <chem-header progress="0" training="Relative Frequency"></chem-header>
+    <div class="container mx-auto px-4 py-12 max-w-4xl">
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="md:flex">
+                <div class="md:w-1/2 flex items-center justify-center p-8">
+                    <img src="images/chicken target.png" alt="Target chicken" class="w-full max-w-md object-contain">
+                </div>
+                <div class="p-8 md:w-2/3">
+                    <h1 class="text-3xl font-bold text-gray-800 mb-4">Relative Frequency Training</h1>
+                    <div class="prose max-w-none">
+                        <p class="text-gray-600 mb-4">
+                            Greetings, future Head Chicken Checker!
+                        </p>
+                        <p class="text-gray-600 mb-4">
+                            As a scientist, you will often need to know how likely a certain event might occur.
+                            We call this likelihood a <strong>probability</strong>. Probabilities cannot be known
+                            with certainty - they must be estimated from data.
+                        </p>
+                        <p class="text-gray-600 mb-4">
+                            In other words, scientists use observations from the past to estimate how probable
+                            an event will be in the future.
+                        </p>
+                        <p class="font-semibold text-gray-800 mb-6">
+                            In this training, you will learn how to estimate a probability as a <strong>relative
+                                frequency</strong>,
+                            calculated from a sample of observations.
+                        </p>
+                    </div>
+                    <a href="step1.html"
+                        class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700">
+                        Begin Training
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <chem-footer></chem-footer>
+    <script src="components/chem-header.js"></script>
+    <script src="components/chem-footer.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

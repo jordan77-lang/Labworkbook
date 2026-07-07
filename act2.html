@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITE Field Terminal — Operation: On Top of the World</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<style>
+  :root{
+    --bg:#070d1a; --bg-grid:rgba(56,189,248,.045);
+    --surface:#0d1526; --surface-2:#111c33; --edge:#1e2f52;
+    --ink:#e6edf7; --ink-2:#9fb0ca; --ink-3:#64748b;
+    --accent:#38bdf8; --accent-dim:rgba(56,189,248,.14);
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --chart-data:#3b82f6; --chart-ref:#94a3b8;
+    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --radius:10px;
+  }
+  [data-theme="light"]{
+    --bg:#eef2f7; --bg-grid:rgba(30,64,175,.05);
+    --surface:#ffffff; --surface-2:#f4f7fb; --edge:#d4dce8;
+    --ink:#152238; --ink-2:#44536b; --ink-3:#7b8aa0;
+    --accent:#0369a1; --accent-dim:rgba(3,105,161,.10);
+    --good:#047857; --warn:#b45309; --bad:#b91c1c;
+    --chart-data:#2563eb; --chart-ref:#64748b;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:var(--sans); color:var(--ink); background:var(--bg);
+    background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:32px 32px; line-height:1.55; min-height:100vh;
+  }
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#04121f;padding:.5rem 1rem;z-index:99;border-radius:0 0 8px 0}
+  .skip:focus{left:0}
+
+  /* ── header ─────────────────────────────── */
+  header{
+    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;
+    padding:.65rem 1.1rem;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);
+  }
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--mono)}
+  .brand .sigil{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:.85rem;letter-spacing:.05em}
+  .brand b{font-size:.95rem;letter-spacing:.14em}
+  .brand small{display:block;color:var(--ink-2);font-size:.66rem;letter-spacing:.2em}
+  .spacer{flex:1}
+  .agent-field{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-2)}
+  .agent-field input{
+    background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;
+    padding:.4rem .6rem;font-family:var(--mono);font-size:.85rem;width:11.5rem;
+  }
+  .hbtn{
+    background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;
+    padding:.45rem .7rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);letter-spacing:.05em;
+  }
+  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .progress-wrap{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-family:var(--mono);color:var(--ink-2)}
+  .progress-bar{width:120px;height:8px;background:var(--surface-2);border:1px solid var(--edge);border-radius:99px;overflow:hidden}
+  .progress-bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
+
+  /* ── layout ─────────────────────────────── */
+  .shell{max-width:1180px;margin:0 auto;padding:1.2rem;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1.2rem;align-items:start}
+  main{min-width:0}
+
+  /* tabs */
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+  .tabs button{
+    background:var(--surface);border:1px solid var(--edge);color:var(--ink-2);padding:.55rem .95rem;
+    border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;
+  }
+  .tabs button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+  .tabs .done-count{opacity:.75;font-size:.68rem}
+
+  .panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1.3rem 1.4rem;margin-bottom:1.1rem}
+  .panel[hidden]{display:none}
+  h1{font-size:1.15rem;font-family:var(--mono);letter-spacing:.08em;margin:.1rem 0 .4rem}
+  h2{font-size:.98rem;font-family:var(--mono);letter-spacing:.06em;color:var(--accent);margin:0 0 .55rem}
+  h3{font-size:.9rem;margin:0 0 .35rem}
+  .stamp{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.22em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:.12rem .5rem;margin-bottom:.6rem}
+  .memo p{color:var(--ink-2);font-size:.92rem;margin:.5rem 0}
+  .memo .sig{font-family:var(--mono);color:var(--ink);font-size:.85rem;margin-top:1rem}
+  .objectives{margin:.6rem 0 .2rem;padding-left:1.2rem;color:var(--ink-2);font-size:.92rem}
+  .objectives li{margin:.25rem 0}
+
+  /* step cards */
+  .stepcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem;margin:1rem 0}
+  .stepcard .steptag{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;color:var(--accent);display:block;margin-bottom:.25rem}
+  .stepcard p.help{color:var(--ink-2);font-size:.86rem;margin:.3rem 0 .8rem}
+  .formula-note{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);background:var(--surface);border:1px dashed var(--edge);border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 .8rem;overflow-x:auto;white-space:nowrap}
+
+  /* data tables */
+  table.data{width:100%;border-collapse:collapse;font-size:.88rem}
+  table.data caption{text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--ink-2);padding-bottom:.45rem}
+  table.data th,table.data td{border:1px solid var(--edge);padding:.5rem .65rem;text-align:left;vertical-align:middle}
+  table.data thead th{background:var(--surface);font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
+  table.data th[scope="row"]{font-weight:500;width:46%}
+  .cellref{
+    display:inline-block;font-family:var(--mono);font-size:.66rem;color:var(--accent);
+    border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;
+    padding:0 .32rem;margin-left:.45rem;vertical-align:middle;letter-spacing:.05em;
+  }
+  .unit{color:var(--ink-3);font-family:var(--mono);font-size:.78rem;white-space:nowrap}
+  input.cell,select.cell{
+    width:100%;min-width:7rem;background:var(--surface);border:1px solid var(--edge);color:var(--ink);
+    border-radius:6px;padding:.5rem .6rem;font-family:var(--mono);font-size:.9rem;
+  }
+  input.cell:focus,select.cell:focus,.agent-field input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  input.cell[readonly]{background:var(--accent-dim);border-style:dashed;cursor:default}
+  input.cell.flag{border-color:var(--warn)}
+  input.cell.err{border-color:var(--bad)}
+  .evalchip{display:block;font-family:var(--mono);font-size:.74rem;margin-top:.3rem;color:var(--good)}
+  .evalchip.err{color:var(--bad)}
+  .fxhint{background:none;border:none;color:var(--ink-3);font-family:var(--mono);font-size:.7rem;cursor:pointer;padding:.15rem 0 0;text-decoration:underline dotted}
+  .fxhint:hover{color:var(--accent)}
+
+  /* chart */
+  .chartbox{margin-top:1rem;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:.9rem 1rem}
+  .chartbox h3{font-family:var(--mono);font-size:.76rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .chartbox .empty{color:var(--ink-3);font-size:.82rem;font-family:var(--mono);padding:1.2rem 0;text-align:center}
+
+  /* comms rail */
+  .rail{position:sticky;top:72px}
+  .comms{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+  .comms header{position:static;display:flex;gap:.5rem;align-items:center;padding:.6rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--edge);backdrop-filter:none}
+  .comms header .dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 6px var(--good)}
+  .comms header b{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;color:var(--ink-2)}
+  .comms .feed{padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem;max-height:46vh;overflow-y:auto}
+  .msg{font-size:.82rem;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;padding:.5rem .7rem;color:var(--ink-2)}
+  .msg b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--accent);margin-bottom:.15rem}
+  .msg.warn{border-left-color:var(--warn)} .msg.warn b{color:var(--warn)}
+  .msg.good{border-left-color:var(--good)} .msg.good b{color:var(--good)}
+
+  /* report */
+  .report-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:.9rem 0}
+  .primary{
+    background:var(--accent);color:#04121f;border:none;border-radius:8px;padding:.7rem 1.2rem;
+    font-family:var(--mono);font-size:.85rem;font-weight:700;letter-spacing:.06em;cursor:pointer;
+  }
+  .primary:hover{filter:brightness(1.12)}
+  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;cursor:pointer}
+  .ghost:hover{border-color:var(--accent);color:var(--accent)}
+  #reportStatus{font-family:var(--mono);font-size:.78rem;color:var(--ink-2)}
+  .stepnav{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:1.3rem;flex-wrap:wrap}
+  .stepnav .spacer{flex:1}
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem;margin-top:.8rem}
+  .sumcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;padding:.7rem .9rem;font-size:.82rem}
+  .sumcard b{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;color:var(--ink-2);display:block;margin-bottom:.3rem;text-transform:uppercase}
+  .sumcard .val{font-family:var(--mono);font-size:1.05rem;color:var(--ink)}
+  .sumcard .missing{color:var(--warn)}
+
+  footer{max-width:1180px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--ink-3);font-size:.72rem;font-family:var(--mono)}
+
+  /* responsive: tables → stacked cards */
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr}
+    .rail{position:static;order:-1}
+    .comms .feed{max-height:150px}
+  }
+  @media (max-width:640px){
+    header{padding:.55rem .8rem}
+    .agent-field input{width:8rem}
+    .panel{padding:1rem}
+    table.data,table.data tbody,table.data tr,table.data td,table.data th{display:block;width:100%}
+    table.data thead{display:none}
+    table.data tr{border:1px solid var(--edge);border-radius:8px;margin-bottom:.6rem;overflow:hidden}
+    table.data th[scope="row"]{border:none;background:var(--surface);width:100%;padding-bottom:.15rem}
+    table.data td{border:none;padding-top:.2rem}
+    table.data td[data-label]::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-bottom:.15rem}
+  }
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* print = fallback report */
+  @media print{
+    body{background:#fff;color:#000}
+    header,.tabs,.rail,.report-actions,.fxhint,footer,.stamp{display:none!important}
+    .panel{display:block!important;border:none;padding:0;margin-bottom:1rem}
+    .panel[hidden]{display:block!important}
+    .stepcard{border:1px solid #999;background:#fff;break-inside:avoid}
+    table.data th,table.data td{border:1px solid #333;color:#000}
+    input.cell,select.cell{border:none;background:#fff;color:#000;font-weight:700}
+    .memo p,.objectives,h2{color:#000}
+    .cellref{color:#333;border-color:#999}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to mission content</a>
+
+<header>
+  <div class="brand">
+    <span class="sigil" aria-hidden="true">ITE</span>
+    <span><b>ITE FIELD TERMINAL</b><small>MOD 1 · ACT 2 · ON TOP OF THE WORLD</small></span>
+  </div>
+  <a class="hbtn" href="index.html" style="text-decoration:none">&#9666; MISSIONS</a>
+  <div class="spacer"></div>
+  <label class="agent-field">Agent
+    <input id="agentName" type="text" placeholder="name / ID" autocomplete="name" aria-label="Agent name for the mission report">
+  </label>
+  <div class="progress-wrap" aria-hidden="false">
+    <span id="progressText">0 / 27</span>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="27" aria-valuenow="0" aria-label="Data cells completed" id="progressBar"><div></div></div>
+  </div>
+  <button class="hbtn" id="themeBtn" aria-pressed="false">THEME</button>
+  <button class="hbtn" id="resetBtn">RESET</button>
+</header>
+
+<div class="shell">
+<main id="main">
+
+  <nav class="tabs" role="tablist" aria-label="Mission sections">
+    <button role="tab" id="tab-brief"  aria-controls="panel-brief"  aria-selected="true">01 · BRIEFING</button>
+    <button role="tab" id="tab-density" aria-controls="panel-density" aria-selected="false">02 · DENSITY TEST <span class="done-count" id="dcDensity"></span></button>
+    <button role="tab" id="tab-flame"  aria-controls="panel-flame"  aria-selected="false">03 · FLAME TEST <span class="done-count" id="dcFlame"></span></button>
+    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false">04 · REPORT</button>
+  </nav>
+
+  <!-- ═══ BRIEFING ═══ -->
+  <section class="panel memo" id="panel-brief" role="tabpanel" aria-labelledby="tab-brief">
+    <span class="stamp">LEVEL 1 CLEARANCE // EYES ONLY</span>
+    <h1>MISSION MEMO — TARGET UNKNOWN. ANALYSIS REQUIRED.</h1>
+    <p><b>To:</b> Agents with Level 1 Security Clearance</p>
+    <p>On your last mission, you retrieved a melted material from Urlingsen's cabin. Rodney suspects
+    the material comes from photographic film. Only three locations on Abel Island still rely on such
+    film: a movie theater, a black-and-white photographer's studio, and the Global Data Vault. Each
+    uses film with a distinct chemical composition.</p>
+    <p>Unless we can prove the film came from the data vault, its administrators will not act.
+    <b>Our only power of persuasion lies in chemical evidence.</b> Your mission is to analyze the
+    chemical features of the film to determine its origin.</p>
+    <ul class="objectives">
+      <li>Compare the physical properties of film bases using a <b>density test</b> (PETE vs. cellulose).</li>
+      <li>Identify the metal ions of the recording layer using a <b>flame test</b> (silver vs. barium).</li>
+      <li>Log every measurement in this terminal, then export your findings as a mission report.</li>
+    </ul>
+    <p class="sig">— Dr. Susan Forrestal, ITE Director</p>
+    <div class="stepcard">
+      <span class="steptag">HOW THIS TERMINAL WORKS</span>
+      <p class="help">Every measurement you log gets a short name, shown beside the field
+      (<span class="cellref">massP</span>). Fields marked <b>ƒx</b> accept a formula built from those names —
+      type <code>=totalP-waterP</code> and the terminal calculates it live, or enter the value you worked out
+      yourself. Your work saves automatically on this device. Answer all memo questions in Canvas as usual.</p>
+    </div>
+    <div class="stepnav">
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-density">BEGIN DENSITY TEST →</button>
+    </div>
+  </section>
+
+  <!-- ═══ DENSITY TEST ═══ -->
+  <section class="panel" id="panel-density" role="tabpanel" aria-labelledby="tab-density" hidden>
+    <h1>STEP 1 — IDENTIFY THE POLYMER BASE</h1>
+    <p class="help" style="color:var(--ink-2);font-size:.9rem">Measure the density of the PETE and cellulose
+    reference samples, prepare a sugar-water solution at the midpoint density, and float-test the unknown
+    fragment recovered from Urlingsen's workbench.</p>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.3 · PREPARE REFERENCE SAMPLES</span>
+      <p class="help">Cut each reference material into ~5 mm pieces directly into a tared weigh boat until the
+      mass is approximately 2.5 g. Record each mass to the nearest 0.01 g.</p>
+      <table class="data">
+        <caption>Table 1 · Sample masses</caption>
+        <thead><tr><th scope="col">Sample</th><th scope="col">Mass</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PETE mass <span class="cellref">massP</span></th>
+              <td data-label="Mass"><input class="cell" id="D_B4" inputmode="decimal" aria-label="PETE mass in grams"></td>
+              <td data-label="Unit" class="unit">g</td></tr>
+          <tr><th scope="row">cellulose mass <span class="cellref">massC</span></th>
+              <td data-label="Mass"><input class="cell" id="D_B5" inputmode="decimal" aria-label="Cellulose mass in grams"></td>
+              <td data-label="Unit" class="unit">g</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.4–1.5 · CYLINDER “P” — PETE VOLUMES</span>
+      <p class="help">Add DI water in 1-mL increments until all pieces are submerged. Record the water added and
+      the combined volume, then calculate the sample volume.</p>
+      <div class="formula-note">sample volume (mL) = volume of water and sample − volume of water added</div>
+      <table class="data">
+        <caption>Table 2 · Cylinder “P” volumes</caption>
+        <thead><tr><th scope="col">Measurement</th><th scope="col">Volume</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">volume of water added <span class="cellref">waterP</span></th>
+              <td data-label="Volume"><input class="cell" id="D_B8" inputmode="decimal" aria-label="Volume of water added for PETE in milliliters"></td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+          <tr><th scope="row">volume of water and sample <span class="cellref">totalP</span></th>
+              <td data-label="Volume"><input class="cell" id="D_B9" inputmode="decimal" aria-label="Combined volume of water and PETE sample in milliliters"></td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+          <tr><th scope="row">sample volume <span class="cellref">volP</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Volume">
+                <input class="cell" id="D_B10" aria-label="PETE sample volume. Accepts a formula such as =totalP-waterP" aria-describedby="fx_B10">
+                <span class="evalchip" id="eval_B10" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B10" data-fx="=totalP-waterP" data-for="D_B10">hint: try a formula like =totalP-waterP</button>
+              </td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.4–1.5 · CYLINDER “C” — CELLULOSE VOLUMES</span>
+      <table class="data">
+        <caption>Table 3 · Cylinder “C” volumes</caption>
+        <thead><tr><th scope="col">Measurement</th><th scope="col">Volume</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">volume of water added <span class="cellref">waterC</span></th>
+              <td data-label="Volume"><input class="cell" id="D_B13" inputmode="decimal" aria-label="Volume of water added for cellulose in milliliters"></td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+          <tr><th scope="row">volume of water and sample <span class="cellref">totalC</span></th>
+              <td data-label="Volume"><input class="cell" id="D_B14" inputmode="decimal" aria-label="Combined volume of water and cellulose sample in milliliters"></td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+          <tr><th scope="row">sample volume <span class="cellref">volC</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Volume">
+                <input class="cell" id="D_B15" aria-label="Cellulose sample volume. Accepts a formula such as =totalC-waterC" aria-describedby="fx_B15">
+                <span class="evalchip" id="eval_B15" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B15" data-fx="=totalC-waterC" data-for="D_B15">hint: try a formula like =totalC-waterC</button>
+              </td>
+              <td data-label="Unit" class="unit">mL</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.5–1.6 · CALCULATE DENSITIES &amp; MIDPOINT</span>
+      <div class="formula-note">density (g/cm³) = mass (g) ÷ volume (mL) &nbsp;·&nbsp; midpoint = (cellulose density + PETE density) ÷ 2</div>
+      <table class="data">
+        <caption>Table 4 · Sample densities</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Density</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PETE: density <span class="cellref">densityP</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Density">
+                <input class="cell" id="D_B18" aria-label="PETE density. Accepts a formula such as =massP/volP" aria-describedby="fx_B18">
+                <span class="evalchip" id="eval_B18" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B18" data-fx="=massP/volP" data-for="D_B18">hint: try a formula like =massP/volP</button>
+              </td>
+              <td data-label="Unit" class="unit">g/cm³</td></tr>
+          <tr><th scope="row">cellulose: density <span class="cellref">densityC</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Density">
+                <input class="cell" id="D_B19" aria-label="Cellulose density. Accepts a formula such as =massC/volC" aria-describedby="fx_B19">
+                <span class="evalchip" id="eval_B19" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B19" data-fx="=massC/volC" data-for="D_B19">hint: try a formula like =massC/volC</button>
+              </td>
+              <td data-label="Unit" class="unit">g/cm³</td></tr>
+          <tr><th scope="row">midpoint density <span class="cellref">midpoint</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Density">
+                <input class="cell" id="D_B20" aria-label="Midpoint density. Accepts a formula such as =(densityP+densityC)/2" aria-describedby="fx_B20">
+                <span class="evalchip" id="eval_B20" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B20" data-fx="=(densityP+densityC)/2" data-for="D_B20">hint: try a formula like =(densityP+densityC)/2</button>
+              </td>
+              <td data-label="Unit" class="unit">g/cm³</td></tr>
+        </tbody>
+      </table>
+      <div class="chartbox">
+        <h3>Density comparison — live from Table 4</h3>
+        <div id="densityChart" role="img" aria-label="Bar chart comparing PETE and cellulose densities with the midpoint density shown as a dashed reference line"></div>
+      </div>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.7 · SUGAR-WATER SOLUTION</span>
+      <p class="help">Select the mass percentage of sugar whose solution density is closest to your midpoint
+      density (the reference table is in your Canvas instructions, Step 1.7). Then calculate the mass of sugar
+      to dissolve in 100.0 g of DI water.</p>
+      <div class="formula-note">mass of sugar (g) = ( % ÷ (100 − %) ) × mass of water (g)</div>
+      <table class="data">
+        <caption>Table 5 · Sugar values</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">mass percentage of sugar <span class="cellref">sugarPct</span></th>
+              <td data-label="Value">
+                <select class="cell" id="D_B23" aria-label="Mass percentage of sugar"><option value="">— select —</option></select>
+              </td>
+              <td data-label="Unit" class="unit">%</td></tr>
+          <tr><th scope="row">sugar-water solution density <span class="cellref">solutionDensity</span></th>
+              <td data-label="Value"><input class="cell" id="D_B24" readonly aria-label="Sugar-water solution density, filled automatically from your selected percentage" placeholder="auto"></td>
+              <td data-label="Unit" class="unit">g/cm³</td></tr>
+          <tr><th scope="row">mass of sugar <span class="cellref">sugarMass</span> <b style="color:var(--accent)">ƒx</b></th>
+              <td data-label="Value">
+                <input class="cell" id="D_B25" aria-label="Mass of sugar in grams. Accepts a formula such as =(sugarPct/(100-sugarPct))*100" aria-describedby="fx_B25">
+                <span class="evalchip" id="eval_B25" aria-live="polite"></span>
+                <button type="button" class="fxhint" id="fx_B25" data-fx="=(sugarPct/(100-sugarPct))*100" data-for="D_B25">hint: try a formula like =(sugarPct/(100-sugarPct))*100</button>
+              </td>
+              <td data-label="Unit" class="unit">g</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">STEP 1.9 · FLOAT TEST — IDENTIFY THE UNKNOWN</span>
+      <p class="help">Lower each sample into the sugar-water solution with forceps, tap to release air bubbles,
+      and record whether it floats or sinks. Then record your conclusion for the unknown fragment.</p>
+      <table class="data">
+        <caption>Table 6 · Float test results</caption>
+        <thead><tr><th scope="col">Sample</th><th scope="col">Sink / Float</th><th scope="col">Identity</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PETE</th>
+              <td data-label="Sink or float"><select class="cell" id="D_B28" aria-label="PETE float test result"><option value="">— select —</option><option>Sinks</option><option>Floats</option></select></td>
+              <td data-label="Identity" class="unit">PETE (reference)</td></tr>
+          <tr><th scope="row">cellulose</th>
+              <td data-label="Sink or float"><select class="cell" id="D_B29" aria-label="Cellulose float test result"><option value="">— select —</option><option>Sinks</option><option>Floats</option></select></td>
+              <td data-label="Identity" class="unit">cellulose (reference)</td></tr>
+          <tr><th scope="row">unknown fragment</th>
+              <td data-label="Sink or float"><select class="cell" id="D_B30" aria-label="Unknown fragment float test result"><option value="">— select —</option><option>Sinks</option><option>Floats</option></select></td>
+              <td data-label="Identity — your conclusion">
+                <select class="cell" id="D_C30" aria-label="Your conclusion for the identity of the unknown fragment"><option value="">— conclusion —</option><option value="PETE">PETE</option><option value="cellulose">cellulose</option></select>
+              </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-brief">← BRIEFING</button>
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-flame">CONTINUE TO FLAME TEST →</button>
+    </div>
+  </section>
+
+  <!-- ═══ FLAME TEST ═══ -->
+  <section class="panel" id="panel-flame" role="tabpanel" aria-labelledby="tab-flame" hidden>
+    <h1>STEP 2 — IDENTIFY THE METAL IONS IN THE RECORDING LAYER</h1>
+    <p style="color:var(--ink-2);font-size:.9rem">Soak wooden splints in each solution, hold each just above the
+    flame, and record the color you observe. Repeat up to three trials per solution for consistency.
+    <b style="color:var(--warn)">⚠ Barium compounds are toxic — full PPE, goggles, gloves, lab coat.</b></p>
+    <div class="stepcard">
+      <span class="steptag">STEP 2.2 · OBSERVE FLAME COLORS</span>
+      <table class="data">
+        <caption>Flame test observations</caption>
+        <thead><tr><th scope="col">Solution</th><th scope="col">Trial 1 (color)</th><th scope="col">Trial 2 (color)</th><th scope="col">Trial 3 (color)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">barium solution (Ba)</th>
+            <td data-label="Trial 1"><input class="cell" id="F_B4" list="flamecolors" aria-label="Barium flame color, trial 1"></td>
+            <td data-label="Trial 2"><input class="cell" id="F_C4" list="flamecolors" aria-label="Barium flame color, trial 2"></td>
+            <td data-label="Trial 3"><input class="cell" id="F_D4" list="flamecolors" aria-label="Barium flame color, trial 3"></td></tr>
+          <tr><th scope="row">silver solution (Ag)</th>
+            <td data-label="Trial 1"><input class="cell" id="F_B5" list="flamecolors" aria-label="Silver flame color, trial 1"></td>
+            <td data-label="Trial 2"><input class="cell" id="F_C5" list="flamecolors" aria-label="Silver flame color, trial 2"></td>
+            <td data-label="Trial 3"><input class="cell" id="F_D5" list="flamecolors" aria-label="Silver flame color, trial 3"></td></tr>
+          <tr><th scope="row">unknown film solution (U)</th>
+            <td data-label="Trial 1"><input class="cell" id="F_B6" list="flamecolors" aria-label="Unknown solution flame color, trial 1"></td>
+            <td data-label="Trial 2"><input class="cell" id="F_C6" list="flamecolors" aria-label="Unknown solution flame color, trial 2"></td>
+            <td data-label="Trial 3"><input class="cell" id="F_D6" list="flamecolors" aria-label="Unknown solution flame color, trial 3"></td></tr>
+        </tbody>
+      </table>
+      <datalist id="flamecolors">
+        <option value="green"></option><option value="pale white"></option><option value="no color"></option>
+        <option value="orange"></option><option value="yellow"></option><option value="red"></option>
+        <option value="blue"></option><option value="lilac"></option>
+      </datalist>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-density">← DENSITY TEST</button>
+      <span class="spacer"></span>
+      <button class="primary" data-goto="tab-report">CONTINUE TO REPORT →</button>
+    </div>
+  </section>
+
+  <!-- ═══ REPORT ═══ -->
+  <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+    <h1>MISSION REPORT — EXPORT</h1>
+    <p style="color:var(--ink-2);font-size:.9rem">Review your evidence, then download the PDF report and submit it
+    in Canvas with your memo answers. Formula cells record both the value <em>and</em> the formula you used.</p>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="report-actions">
+      <button class="primary" id="pdfBtn">⬇ DOWNLOAD PDF REPORT</button>
+      <button class="ghost" id="printBtn">PRINT VIEW</button>
+      <span id="reportStatus" role="status"></span>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" data-goto="tab-flame">← FLAME TEST</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══ COMMS RAIL ═══ -->
+<aside class="rail" aria-label="Lab support channel">
+  <div class="comms">
+    <header><span class="dot" aria-hidden="true"></span><b>RODNEY · SECURE CHANNEL</b></header>
+    <div class="feed" id="commsFeed" aria-live="polite"></div>
+  </div>
+</aside>
+</div>
+
+<footer>ITE FIELD TERMINAL v0.1 · proof of concept · data stays on this device (autosaved locally) · report exports to PDF</footer>
+
+<script>
+"use strict";
+/* ═════════ state & persistence ═════════ */
+const STORE_KEY = "ite-film-data-v2";
+/* named values — the formula language students see (uppercased for case-insensitive lookup) */
+const NAME_MAP = {
+  MASSP:"D_B4", MASSC:"D_B5",
+  WATERP:"D_B8", TOTALP:"D_B9", VOLP:"D_B10",
+  WATERC:"D_B13", TOTALC:"D_B14", VOLC:"D_B15",
+  DENSITYP:"D_B18", DENSITYC:"D_B19", MIDPOINT:"D_B20",
+  SUGARPCT:"D_B23", SOLUTIONDENSITY:"D_B24", SUGARMASS:"D_B25"
+};
+const SUGAR = {0:1.000,5:1.018,10:1.038,15:1.059,20:1.081,25:1.104,30:1.127,35:1.151,40:1.176,45:1.203,50:1.230,55:1.258,60:1.286,65:1.316,70:1.347,75:1.379};
+const FORMULA_CELLS = ["D_B10","D_B15","D_B18","D_B19","D_B20","D_B25"];
+const ALL_CELLS = ["D_B4","D_B5","D_B8","D_B9","D_B10","D_B13","D_B14","D_B15","D_B18","D_B19","D_B20",
+                   "D_B23","D_B24","D_B25","D_B28","D_B29","D_B30","D_C30",
+                   "F_B4","F_C4","F_D4","F_B5","F_C5","F_D5","F_B6","F_C6","F_D6"];
+let state = { agent:"", theme:"light", tab:"tab-brief", cells:{} };
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch(e){}
+
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+const $ = id => document.getElementById(id);
+
+/* ═════════ tiny formula engine (named values, + - * / parentheses) ═════════ */
+function tokenize(src){
+  const toks=[]; let i=0; src=src.replace(/\s+/g,"");
+  while(i<src.length){
+    const c=src[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++;
+      const n=parseFloat(src.slice(i,j)); if(isNaN(n)) throw new Error("bad number"); toks.push({t:"num",v:n}); i=j; }
+    else if(/[A-Za-z]/.test(c)){ let j=i; while(j<src.length && /[A-Za-z0-9]/.test(src[j])) j++;
+      toks.push({t:"ref",v:src.slice(i,j).toUpperCase()}); i=j; }
+    else if("+-*/()".includes(c)){ toks.push({t:c}); i++; }
+    else throw new Error("unexpected “"+c+"”");
+  }
+  return toks;
+}
+function evalFormula(src, getRef){
+  const toks = tokenize(src); let pos=0;
+  const peek = () => toks[pos];
+  function expr(){ let v=term();
+    while(peek() && (peek().t==="+"||peek().t==="-")){ const op=toks[pos++].t, r=term(); v = op==="+" ? v+r : v-r; }
+    return v; }
+  function term(){ let v=factor();
+    while(peek() && (peek().t==="*"||peek().t==="/")){ const op=toks[pos++].t, r=factor();
+      if(op==="/" && r===0) throw new Error("division by zero"); v = op==="*" ? v*r : v/r; }
+    return v; }
+  function factor(){
+    const tk=toks[pos++];
+    if(!tk) throw new Error("incomplete formula");
+    if(tk.t==="num") return tk.v;
+    if(tk.t==="ref"){ const v=getRef(tk.v); if(v==null||isNaN(v)) throw new Error(tk.v+" is empty"); return v; }
+    if(tk.t==="-") return -factor();
+    if(tk.t==="+") return factor();
+    if(tk.t==="("){ const v=expr(); if(!peek()||toks[pos++].t!==")") throw new Error("missing )"); return v; }
+    throw new Error("unexpected token");
+  }
+  const v=expr();
+  if(pos<toks.length) throw new Error("unexpected extra input");
+  if(!isFinite(v)) throw new Error("not a finite number");
+  return v;
+}
+
+/* numeric value of a named quantity (resolving formulas), or null */
+const _visiting = new Set();                   // guards against circular refs like =volP inside volP
+function cellValue(name){                      // name like "VOLP" (any case accepted)
+  const key = String(name).toUpperCase();
+  const id = NAME_MAP[key];
+  if(!id) throw new Error("unknown name “"+name+"”");
+  if(_visiting.has(key)) return null;
+  const raw = state.cells[id];
+  if(raw==null || raw==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")){
+    _visiting.add(key);
+    try { return evalFormula(s.slice(1), cellValue); }
+    catch(e){ return null; }
+    finally { _visiting.delete(key); }
+  }
+  const n=parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+/* safe lookup for UI code (never throws) */
+function val(name){ try { return cellValue(name); } catch(e){ return null; } }
+const fmt = v => v==null ? null : Number(v.toPrecision(4));
+
+/* ═════════ wiring cells ═════════ */
+function initCells(){
+  // sugar % dropdown
+  const sel=$("D_B23");
+  Object.keys(SUGAR).forEach(p=>{ const o=document.createElement("option"); o.value=p; o.textContent=p; sel.appendChild(o); });
+
+  ALL_CELLS.forEach(id=>{
+    const el=$(id); if(!el) return;
+    if(state.cells[id]!=null) el.value=state.cells[id];
+    el.addEventListener("input", ()=>{ state.cells[id]=el.value; onCellChange(id); save(); });
+    el.addEventListener("change",()=>{ state.cells[id]=el.value; onCellChange(id); save(); });
+  });
+
+  document.querySelectorAll(".fxhint").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const input=$(btn.dataset.for);
+      if(!input.value){ input.value=btn.dataset.fx; state.cells[input.id]=input.value; onCellChange(input.id); save(); }
+      input.focus();
+    });
+  });
+
+  const agent=$("agentName");
+  agent.value=state.agent||"";
+  agent.addEventListener("input", ()=>{ state.agent=agent.value; save(); });
+}
+
+function onCellChange(changed){
+  // auto-fill B24 from B23
+  if(changed==="D_B23"){
+    const p=state.cells["D_B23"];
+    const d=(p!=="" && p!=null && SUGAR[p]!=null) ? SUGAR[p].toFixed(3) : "";
+    state.cells["D_B24"]=d; $("D_B24").value=d;
+  }
+  refreshFormulaChips();
+  refreshChart();
+  refreshProgress();
+  refreshNudges();
+  refreshSummary();
+}
+
+/* ═════════ formula chips ═════════ */
+function refreshFormulaChips(){
+  FORMULA_CELLS.forEach(id=>{
+    const ref=id.slice(2), input=$(id), chip=$("eval_"+ref);
+    const raw=(state.cells[id]||"").trim();
+    input.classList.remove("err");
+    if(!raw){ chip.textContent=""; chip.className="evalchip"; return; }
+    if(raw.startsWith("=")){
+      try{
+        const v=evalFormula(raw.slice(1), cellValue);
+        chip.textContent="= "+fmt(v); chip.className="evalchip";
+      }catch(e){
+        chip.textContent="⚠ "+e.message; chip.className="evalchip err"; input.classList.add("err");
+      }
+    } else if(isNaN(parseFloat(raw))){
+      chip.textContent="⚠ enter a number or a formula starting with ="; chip.className="evalchip err"; input.classList.add("err");
+    } else { chip.textContent=""; chip.className="evalchip"; }
+  });
+}
+
+/* ═════════ chart (single hue + neutral reference — validated palette) ═════════ */
+function refreshChart(){
+  const box=$("densityChart");
+  const pete=val("DENSITYP"), cell=val("DENSITYC"), mid=val("MIDPOINT");
+  if(pete==null && cell==null){
+    box.innerHTML='<p class="empty">Enter densities in Table 4 to plot the comparison.</p>';
+    return;
+  }
+  const vals=[pete,cell,mid].filter(v=>v!=null);
+  const max=Math.max(...vals,1.2)*1.18;
+  const W=560,H=260,padL=46,padB=30,padT=16,plotW=W-padL-16,plotH=H-padT-padB;
+  const y=v=>padT+plotH-(v/max)*plotH;
+  const bars=[["PETE",pete],["cellulose",cell]];
+  const bw=88, gap=(plotW-bars.length*bw)/(bars.length+1);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  // gridlines
+  const steps=4;
+  for(let i=0;i<=steps;i++){
+    const gv=max*i/steps, gy=y(gv);
+    s+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-16)+'" y2="'+gy+'" stroke="var(--edge)" stroke-width="1"/>';
+    s+='<text x="'+(padL-7)+'" y="'+(gy+4)+'" text-anchor="end" font-size="11" font-family="var(--mono)" fill="var(--ink-3)">'+gv.toFixed(1)+'</text>';
+  }
+  // bars (rounded data-end only)
+  bars.forEach(([label,v],i)=>{
+    const x=padL+gap+(bw+gap)*i;
+    if(v!=null){
+      const by=y(v), bh=padT+plotH-by;
+      s+='<path d="M'+x+' '+(padT+plotH)+' V'+(by+4)+' Q'+x+' '+by+' '+(x+4)+' '+by+' H'+(x+bw-4)+' Q'+(x+bw)+' '+by+' '+(x+bw)+' '+(by+4)+' V'+(padT+plotH)+' Z" fill="var(--chart-data)"><title>'+label+': '+fmt(v)+' g/cm³</title></path>';
+      s+='<text x="'+(x+bw/2)+'" y="'+(by-7)+'" text-anchor="middle" font-size="12" font-weight="600" font-family="var(--mono)" fill="var(--ink)">'+fmt(v)+'</text>';
+    } else {
+      s+='<text x="'+(x+bw/2)+'" y="'+(padT+plotH-10)+'" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--ink-3)">awaiting data</text>';
+    }
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="var(--ink-2)">'+label+'</text>';
+  });
+  // midpoint reference line
+  if(mid!=null){
+    const my=y(mid);
+    s+='<line x1="'+padL+'" y1="'+my+'" x2="'+(W-16)+'" y2="'+my+'" stroke="var(--chart-ref)" stroke-width="2" stroke-dasharray="6 5"/>';
+    s+='<text x="'+(W-18)+'" y="'+(my-6)+'" text-anchor="end" font-size="11" font-family="var(--mono)" fill="var(--ink-2)">midpoint '+fmt(mid)+'</text>';
+  }
+  s+='</svg>';
+  box.innerHTML=s;
+  box.setAttribute("aria-label","Bar chart. PETE density "+(pete!=null?fmt(pete):"not yet entered")+
+    ", cellulose density "+(cell!=null?fmt(cell):"not yet entered")+
+    (mid!=null?", midpoint reference line at "+fmt(mid):"")+" grams per cubic centimeter.");
+}
+
+/* ═════════ progress ═════════ */
+function filledCount(ids){ return ids.filter(id=>{ const v=state.cells[id]; return v!=null && String(v).trim()!==""; }).length; }
+function refreshProgress(){
+  const total=ALL_CELLS.length, done=filledCount(ALL_CELLS);
+  $("progressText").textContent=done+" / "+total;
+  const bar=$("progressBar");
+  bar.setAttribute("aria-valuenow",done);
+  bar.firstElementChild.style.width=(100*done/total)+"%";
+  const dIds=ALL_CELLS.filter(i=>i.startsWith("D_")), fIds=ALL_CELLS.filter(i=>i.startsWith("F_"));
+  $("dcDensity").textContent=filledCount(dIds)+"/"+dIds.length;
+  $("dcFlame").textContent=filledCount(fIds)+"/"+fIds.length;
+}
+
+/* ═════════ Rodney nudges ═════════ */
+const RULES=[
+  {test:s=>{const m=val("MASSP"); return m!=null&&(m<1||m>5);},
+   level:"warn", msg:"That PETE mass looks off — the memo targets ≈ 2.5 g of cut pieces (Table 1). Re-check the balance."},
+  {test:s=>{const m=val("MASSC"); return m!=null&&(m<1||m>5);},
+   level:"warn", msg:"Cellulose mass should be ≈ 2.5 g (Table 1). Did the balance get tared with the weigh boat?"},
+  {test:s=>{const a=val("WATERP"),b=val("TOTALP"); return a!=null&&b!=null&&b<=a;},
+   level:"warn", msg:"Cylinder P: the combined volume (totalP) should be greater than the water added (waterP) — the sample takes up space!"},
+  {test:s=>{const a=val("WATERC"),b=val("TOTALC"); return a!=null&&b!=null&&b<=a;},
+   level:"warn", msg:"Cylinder C: the combined volume (totalC) should be greater than the water added (waterC)."},
+  {test:s=>{const v=val("VOLP"),a=val("WATERP"),b=val("TOTALP"); return v!=null&&a!=null&&b!=null&&Math.abs(v-(b-a))>0.05;},
+   level:"warn", msg:"Your PETE sample volume doesn't match totalP − waterP. Try the formula =totalP-waterP so the terminal does the subtraction."},
+  {test:s=>{const v=val("VOLC"),a=val("WATERC"),b=val("TOTALC"); return v!=null&&a!=null&&b!=null&&Math.abs(v-(b-a))>0.05;},
+   level:"warn", msg:"Your cellulose sample volume doesn't match totalC − waterC. Try =totalC-waterC."},
+  {test:s=>{const d=val("DENSITYP"); return d!=null&&(d<0.5||d>3);},
+   level:"warn", msg:"That PETE density isn't physical for a plastic film — expect roughly 0.9–1.6 g/cm³. Density = mass ÷ volume; check your values."},
+  {test:s=>{const d=val("DENSITYC"); return d!=null&&(d<0.5||d>3);},
+   level:"warn", msg:"Check the cellulose density — plastics and films land roughly between 0.9 and 1.6 g/cm³."},
+  {test:s=>{const p=val("DENSITYP"),c=val("DENSITYC"),m=val("MIDPOINT"); return p!=null&&c!=null&&m!=null&&Math.abs(m-(p+c)/2)>0.02;},
+   level:"warn", msg:"The midpoint should sit exactly halfway between the two densities — try =(densityP+densityC)/2."},
+  {test:s=>{const pct=parseFloat(s.cells["D_B23"]),m=val("SUGARMASS"); return !isNaN(pct)&&m!=null&&Math.abs(m-(pct/(100-pct))*100)>1;},
+   level:"warn", msg:"The sugar mass doesn't match your selected percentage. The formula is =(sugarPct/(100-sugarPct))*100 for 100 g of water."},
+  {test:s=>s.cells["D_B28"]==="Floats",
+   level:"warn", msg:"PETE floated? If both references behave alike, the solution density is off — revisit your midpoint (Step 1.6) and sugar mass (Step 1.7)."},
+  {test:s=>s.cells["D_B29"]==="Sinks",
+   level:"warn", msg:"Cellulose sank? Expected it to float in a true midpoint solution. Re-check the sugar-water prep before trusting the unknown's result."},
+  {test:s=>{const u=s.cells["D_B30"],c=s.cells["D_C30"]; return u==="Sinks"&&c==="cellulose";},
+   level:"warn", msg:"Hold on — the unknown sank like the PETE reference. Does a cellulose conclusion follow from that evidence?"},
+  {test:s=>{const u=s.cells["D_B30"],c=s.cells["D_C30"]; return u==="Floats"&&c==="PETE";},
+   level:"warn", msg:"The unknown floated like the cellulose reference — re-examine your conclusion in Table 6."},
+  {test:s=>{const u=s.cells["D_B30"],c=s.cells["D_C30"]; return (u==="Sinks"&&c==="PETE")||(u==="Floats"&&c==="cellulose");},
+   level:"good", msg:"Solid reasoning, Agent. The float test conclusion is consistent with your evidence. Proceed to the flame test."},
+  {test:s=>{const f=["F_B4","F_C4","F_D4","F_B5","F_C5","F_D5","F_B6","F_C6","F_D6"]; return f.every(id=>s.cells[id]&&s.cells[id].trim());},
+   level:"good", msg:"Flame test logged across all trials. Head to the REPORT tab and export your findings for HQ."},
+];
+function refreshNudges(){
+  const feed=$("commsFeed");
+  const active=RULES.filter(r=>{ try{return r.test(state);}catch(e){return false;} });
+  const warns=active.filter(r=>r.level==="warn").slice(0,3);
+  const goods=active.filter(r=>r.level==="good");
+  let html="";
+  if(!filledCount(ALL_CELLS)){
+    html='<div class="msg"><b>RODNEY</b>Terminal online. Start with Table 1 — cut and mass your reference samples. I\'ll flag anything that looks off.</div>';
+  }
+  warns.forEach(r=>{ html+='<div class="msg warn"><b>RODNEY · CHECK</b>'+r.msg+'</div>'; });
+  goods.forEach(r=>{ html+='<div class="msg good"><b>RODNEY · CONFIRMED</b>'+r.msg+'</div>'; });
+  if(!html) html='<div class="msg"><b>RODNEY</b>Looking good so far. Keep logging your measurements — each table here matches a step in your Canvas instructions.</div>';
+  feed.innerHTML=html;
+}
+
+/* ═════════ report summary + PDF ═════════ */
+function displayVal(id){
+  const raw=state.cells[id];
+  if(raw==null||String(raw).trim()==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")){
+    try{ return {v:String(fmt(evalFormula(s.slice(1), cellValue))), fx:s}; }
+    catch(e){ return {v:"(formula error)", fx:s}; }
+  }
+  return {v:s, fx:null};
+}
+function refreshSummary(){
+  const g=$("summaryGrid"); if(!g) return;
+  const items=[
+    ["PETE density","D_B18","g/cm³"],["cellulose density","D_B19","g/cm³"],
+    ["midpoint density","D_B20","g/cm³"],["sugar mass","D_B25","g"],
+    ["unknown float result","D_B30",""],["conclusion","D_C30",""]
+  ];
+  g.innerHTML=items.map(([label,id,unit])=>{
+    const d=displayVal(id);
+    return '<div class="sumcard"><b>'+label+'</b><span class="val '+(d?"":"missing")+'">'+
+      (d ? d.v+(unit?" "+unit:"")+(d.fx?' <span style="font-size:.7rem;color:var(--ink-3)">'+d.fx+"</span>":"") : "— pending —")+'</span></div>';
+  }).join("");
+}
+
+const REPORT_TABLES=[
+  {title:"Table 1 - Sample masses", rows:[["PETE mass","D_B4","g"],["cellulose mass","D_B5","g"]]},
+  {title:"Table 2 - Cylinder \"P\" volumes", rows:[["volume of water added","D_B8","mL"],["volume of water and sample","D_B9","mL"],["sample volume","D_B10","mL"]]},
+  {title:"Table 3 - Cylinder \"C\" volumes", rows:[["volume of water added","D_B13","mL"],["volume of water and sample","D_B14","mL"],["sample volume","D_B15","mL"]]},
+  {title:"Table 4 - Sample densities", rows:[["PETE: density","D_B18","g/cm³"],["cellulose: density","D_B19","g/cm³"],["midpoint density","D_B20","g/cm³"]]},
+  {title:"Table 5 - Sugar values", rows:[["mass percentage of sugar","D_B23","%"],["sugar-water solution density","D_B24","g/cm³"],["mass of sugar","D_B25","g"]]},
+  {title:"Table 6 - Float test results", rows:[["PETE","D_B28",""],["cellulose","D_B29",""],["unknown","D_B30",""],["conclusion - identity of unknown","D_C30",""]]},
+  {title:"Flame test observations", rows:[
+    ["barium (Ba) - trial 1","F_B4",""],["barium - trial 2","F_C4",""],["barium - trial 3","F_D4",""],
+    ["silver (Ag) - trial 1","F_B5",""],["silver - trial 2","F_C5",""],["silver - trial 3","F_D5",""],
+    ["unknown (U) - trial 1","F_B6",""],["unknown - trial 2","F_C6",""],["unknown - trial 3","F_D6",""]]},
+];
+/* rasterize the on-screen SVG chart for PDF embedding (CSS vars → print-safe hex) */
+const PDF_COLORS={
+  "var(--edge)":"#d4dce8","var(--ink)":"#152238","var(--ink-2)":"#44536b","var(--ink-3)":"#7b8aa0",
+  "var(--surface)":"#ffffff","var(--chart-data)":"#2563eb","var(--chart-ref)":"#64748b",
+  "var(--warn)":"#b45309","var(--mono)":"Courier New","var(--sans)":"Helvetica"
+};
+function chartPngForPdf(boxId,w,h){
+  const src=$(boxId);
+  let svg=src ? src.innerHTML.trim() : "";
+  if(!svg.startsWith("<svg")) return Promise.resolve(null);
+  for(const k in PDF_COLORS) svg=svg.split(k).join(PDF_COLORS[k]);
+  svg=svg.replace("<svg ",'<svg width="'+w+'" height="'+h+'" ');
+  return new Promise(resolve=>{
+    const img=new Image();
+    const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+    img.onload=()=>{
+      const c=document.createElement("canvas"); c.width=w*2; c.height=h*2;
+      const ctx=c.getContext("2d");
+      ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src=url;
+  });
+}
+async function buildPdf(){
+  const status=$("reportStatus");
+  const lib=window.jspdf && window.jspdf.jsPDF;
+  if(!lib){ status.textContent="PDF library offline — opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  const chartPng=await chartPngForPdf("densityChart",560,260);
+  const doc=new lib({unit:"pt",format:"letter"});
+  const W=doc.internal.pageSize.getWidth(), M=54, bottom=730; let y=64;
+  const ensure=h=>{ if(y+h>bottom){ doc.addPage(); y=64; } };
+  doc.setFont("courier","bold"); doc.setFontSize(14);
+  doc.text("ITE FIELD TERMINAL — MISSION DATA REPORT",M,y); y+=18;
+  doc.setFont("courier","normal"); doc.setFontSize(10);
+  doc.text("Operation: On Top of the World  ·  Module 1, Activity 2",M,y); y+=14;
+  doc.text("Agent: "+(state.agent||"(unnamed)")+"    Exported: "+new Date().toLocaleString(),M,y); y+=10;
+  doc.setDrawColor(120); doc.line(M,y,W-M,y); y+=20;
+  REPORT_TABLES.forEach(t=>{
+    ensure(40+t.rows.length*16);
+    doc.setFont("courier","bold"); doc.setFontSize(10.5);
+    doc.text(t.title.replace(/[“”·]/g,m=>({["“"]:'"',["”"]:'"',["·"]:"-"}[m])),M,y); y+=6;
+    doc.setDrawColor(180); doc.line(M,y,W-M,y); y+=14;
+    doc.setFont("courier","normal"); doc.setFontSize(9.5);
+    t.rows.forEach(([label,id,unit])=>{
+      ensure(16);
+      const d=displayVal(id);
+      const val=d ? d.v+(unit?" "+unit:"")+(d.fx?"   ["+d.fx+"]":"") : "— not recorded —";
+      doc.text(label,M,y);
+      doc.text(val,W-M,y,{align:"right"});
+      y+=15;
+    });
+    y+=12;
+  });
+  if(chartPng){
+    ensure(236);
+    doc.setFont("courier","bold"); doc.setFontSize(10.5);
+    doc.text("Density comparison chart (from Table 4)",M,y); y+=8;
+    doc.addImage(chartPng,"PNG",M,y,460,214); y+=226;
+  }
+  ensure(30);
+  doc.setFontSize(8.5); doc.setTextColor(120);
+  doc.text("Generated by ITE Field Terminal (proof of concept). Submit this report with your memo answers in Canvas.",M,y);
+  const agent=(state.agent||"agent").replace(/[^A-Za-z0-9_-]+/g,"_");
+  doc.save("ITE_Film_Data_Report_"+agent+".pdf");
+  status.textContent="Report downloaded. Attach it to your Canvas submission.";
+}
+
+/* ═════════ tabs / theme / reset ═════════ */
+function initTabs(){
+  const tabs=[...document.querySelectorAll('[role="tab"]')];
+  function select(id, scroll){
+    tabs.forEach(t=>{
+      const on=t.id===id;
+      t.setAttribute("aria-selected",on);
+      $(t.getAttribute("aria-controls")).hidden=!on;
+    });
+    state.tab=id; save();
+    if(id==="tab-report") refreshSummary();
+    if(scroll){ window.scrollTo(0,0); $(id).focus({preventScroll:true}); }
+  }
+  tabs.forEach(t=>t.addEventListener("click",()=>select(t.id)));
+  document.querySelectorAll("[data-goto]").forEach(btn=>
+    btn.addEventListener("click",()=>select(btn.dataset.goto,true)));
+  select(state.tab && $(state.tab) ? state.tab : "tab-brief");
+}
+function initTheme(){
+  const btn=$("themeBtn");
+  function apply(){ document.documentElement.dataset.theme=state.theme; btn.setAttribute("aria-pressed",state.theme==="light"); refreshChart(); }
+  btn.addEventListener("click",()=>{ state.theme=state.theme==="light"?"dark":"light"; save(); apply(); });
+  apply();
+}
+$("resetBtn").addEventListener("click",()=>{
+  if(confirm("Clear all recorded data on this device? This cannot be undone.")){
+    localStorage.removeItem(STORE_KEY);
+    location.reload();
+  }
+});
+$("pdfBtn").addEventListener("click",buildPdf);
+$("printBtn").addEventListener("click",()=>window.print());
+
+/* ═════════ boot ═════════ */
+initCells();
+initTabs();
+initTheme();
+if(state.cells["D_B23"]) { $("D_B24").value = state.cells["D_B24"] || ""; }
+refreshFormulaChips();
+refreshChart();
+refreshProgress();
+refreshNudges();
+refreshSummary();
+</script>
+</body>
+</html>
