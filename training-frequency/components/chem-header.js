@@ -1,12 +1,13 @@
 class ChemHeader extends HTMLElement {
   connectedCallback() {
     this.attachShadow({ mode: 'open' });
-    const current = (typeof window !== 'undefined') ? (window.location.pathname.split('/').pop() || 'index.html') : '';
+    let current = (typeof window !== 'undefined') ? (window.location.pathname.split('/').filter(Boolean).pop() || 'index.html') : 'index.html';
+    if (!current.endsWith('.html')) current = current === 'training-frequency' ? 'index.html' : (current + '.html');
     const progress = this.getAttribute('progress') || '0';
     const training = this.getAttribute('training') || 'Interpreting Distributions';
 
     const steps = ['index.html', 'step1.html', 'step2.html', 'step3.html', 'practice.html', 'summary.html'];
-    const currentStep = steps.indexOf(current === '' ? 'index.html' : current) + 1;
+    const currentStep = Math.max(1, steps.indexOf(current) + 1);
     const totalSteps = steps.length;
 
     this.shadowRoot.innerHTML = `

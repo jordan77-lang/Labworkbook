@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITE Lab Notebook — Obj 3: Crystal Size Spreadsheet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<style>
+  :root{
+    --bg:#e8eef4; --bg-grid:rgba(15,76,92,.04);
+    --surface:#ffffff; --surface-2:#f3f7fa; --edge:#c9d5df;
+    --ink:#12202b; --ink-2:#44586a; --ink-3:#7a8d9c;
+    --accent:#0f6b7c; --accent-dim:rgba(15,107,124,.10);
+    --good:#0f7a4c; --warn:#9a6700; --bad:#b42318;
+    --sheet-head:#e7eef2; --sheet-sel:rgba(15,107,124,.16); --sheet-edit:#fff9e8;
+    --chart:#0f6b7c; --threshold:#b45309;
+    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --radius:10px;
+  }
+  [data-theme="dark"]{
+    --bg:#0a1218; --bg-grid:rgba(94,203,214,.04);
+    --surface:#101c25; --surface-2:#162430; --edge:#2a3d4d;
+    --ink:#e7eef3; --ink-2:#9fb2c1; --ink-3:#6f8494;
+    --accent:#5ecbd6; --accent-dim:rgba(94,203,214,.14);
+    --good:#3ecf8e; --warn:#f0b429; --bad:#f07167;
+    --sheet-head:#1a2a36; --sheet-sel:rgba(94,203,214,.18); --sheet-edit:#2a2414;
+    --chart:#5ecbd6; --threshold:#f0b429;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+    background-image:radial-gradient(ellipse 80% 50% at 10% 0%, color-mix(in srgb,var(--accent) 12%,transparent), transparent),
+                     linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:auto,28px 28px,28px 28px;line-height:1.5;min-height:100vh;
+  }
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem 1rem;z-index:99}
+  .skip:focus{left:0}
+  header{
+    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.55rem 1rem;align-items:center;
+    padding:.6rem 1rem;background:color-mix(in srgb,var(--surface) 90%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);
+  }
+  .brand{display:flex;align-items:center;gap:.55rem;font-family:var(--mono)}
+  .brand .sigil{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:.8rem}
+  .brand b{font-size:.9rem;letter-spacing:.12em}
+  .brand small{display:block;color:var(--ink-2);font-size:.62rem;letter-spacing:.16em}
+  .spacer{flex:1}
+  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;padding:.4rem .65rem;font-size:.75rem;cursor:pointer;font-family:var(--mono);text-decoration:none}
+  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .agent-field{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--ink-2)}
+  .agent-field input{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.35rem .55rem;font-family:var(--mono);font-size:.82rem;width:10rem}
+
+  .layout{max-width:1280px;margin:0 auto;padding:1rem;display:grid;grid-template-columns:260px minmax(0,1fr);gap:1rem;align-items:start}
+  .coach{position:sticky;top:68px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem;max-height:calc(100vh - 88px);overflow:auto}
+  .coach .stamp{display:inline-block;font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:.1rem .4rem;margin-bottom:.55rem}
+  .coach h1{font-family:var(--mono);font-size:.95rem;letter-spacing:.06em;margin:0 0 .5rem}
+  .coach p{font-size:.82rem;color:var(--ink-2);margin:.35rem 0}
+  .steps{list-style:none;padding:0;margin:1rem 0 0;display:flex;flex-direction:column;gap:.4rem}
+  .steps button{
+    width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;
+    padding:.55rem .65rem;cursor:pointer;color:var(--ink-2);font-size:.78rem;
+  }
+  .steps button[aria-current="step"]{border-color:var(--accent);background:var(--accent-dim);color:var(--ink)}
+  .steps button .n{font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;display:block;color:var(--accent);margin-bottom:.15rem}
+  .steps button.done .n{color:var(--good)}
+  .step-detail{margin-top:1rem;padding-top:.9rem;border-top:1px dashed var(--edge)}
+  .step-detail h2{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--accent);margin:0 0 .4rem}
+  .fxbox{font-family:var(--mono);font-size:.72rem;background:var(--surface-2);border:1px dashed var(--edge);border-radius:6px;padding:.5rem .6rem;margin:.5rem 0;overflow-x:auto}
+  .insert{display:inline-block;margin-top:.35rem;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:.4rem .7rem;font-family:var(--mono);font-size:.72rem;cursor:pointer}
+  [data-theme="dark"] .insert{color:#04121f}
+  .threshold{margin-top:.8rem;padding:.55rem .65rem;border-radius:8px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--edge));font-size:.78rem;color:var(--ink-2)}
+  .threshold b{font-family:var(--mono);color:var(--warn)}
+
+  .desk{min-width:0;display:flex;flex-direction:column;gap:.8rem}
+  .sheets-bar{
+    display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:var(--surface);
+    border:1px solid var(--edge);border-radius:var(--radius);padding:.45rem .65rem;
+  }
+  .sheets-bar .tag{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--accent)}
+  .fxbar{display:flex;align-items:stretch;gap:0;flex:1;min-width:220px;border:1px solid var(--edge);border-radius:7px;overflow:hidden;background:var(--surface-2)}
+  .fxbar .fxlabel{font-family:var(--mono);font-size:.72rem;padding:.45rem .55rem;background:var(--sheet-head);color:var(--ink-2);border-right:1px solid var(--edge)}
+  .fxbar .cellname{font-family:var(--mono);font-size:.78rem;padding:.45rem .55rem;min-width:3.2rem;border-right:1px solid var(--edge);color:var(--accent)}
+  .fxbar input{flex:1;border:none;background:transparent;color:var(--ink);font-family:var(--mono);font-size:.85rem;padding:.45rem .55rem;min-width:0}
+  .fxbar input:focus{outline:none;background:var(--sheet-edit)}
+
+  .work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:.8rem}
+  .sheet-wrap,.chart-wrap{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+  .sheet-wrap h3,.chart-wrap h3{
+    margin:0;padding:.55rem .8rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;
+    color:var(--ink-2);background:var(--surface-2);border-bottom:1px solid var(--edge);text-transform:uppercase;
+  }
+  .sheet-scroll{overflow:auto;max-height:520px}
+  table.sheet{border-collapse:collapse;font-family:var(--mono);font-size:.78rem;width:100%;min-width:560px}
+  table.sheet th,table.sheet td{border:1px solid var(--edge);padding:.28rem .35rem;text-align:right;white-space:nowrap}
+  table.sheet thead th{background:var(--sheet-head);color:var(--ink-2);font-weight:600;text-align:center;position:sticky;top:0;z-index:1}
+  table.sheet th.rowhead{background:var(--sheet-head);color:var(--ink-3);text-align:center;position:sticky;left:0;z-index:2}
+  table.sheet thead th.corner{left:0;z-index:3}
+  table.sheet td.given{color:var(--ink-2);background:color-mix(in srgb,var(--surface-2) 70%,var(--surface))}
+  table.sheet td.input{background:var(--surface);cursor:cell}
+  table.sheet td.input:hover{outline:1px solid var(--accent)}
+  table.sheet td.selected{outline:2px solid var(--accent);background:var(--sheet-sel);position:relative;z-index:1}
+  table.sheet td.formula-ok{color:var(--good)}
+  table.sheet td.formula-bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--surface))}
+  table.sheet .colhint{display:block;font-size:.58rem;letter-spacing:.04em;color:var(--ink-3);font-weight:500;text-transform:none}
+  .chart-body{padding:.7rem .8rem 1rem}
+  .chart-body .empty{color:var(--ink-3);font-size:.82rem;font-family:var(--mono);padding:2rem .5rem;text-align:center}
+  .chart-body svg{width:100%;height:auto;display:block}
+  .gauge{margin-top:.8rem;padding:.7rem .8rem;border-radius:8px;border:1px solid var(--edge);background:var(--surface-2)}
+  .gauge .row{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.35rem}
+  .gauge .row b{font-family:var(--mono)}
+  .gauge .meter{height:10px;background:var(--edge);border-radius:99px;overflow:hidden;position:relative}
+  .gauge .meter > i{display:block;height:100%;background:var(--chart);width:0;transition:width .35s}
+  .gauge .meter .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--threshold);left:60%}
+  .gauge.pass{border-color:var(--good)} .gauge.fail{border-color:var(--warn)}
+  .decide{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem}
+  .decide h2{font-family:var(--mono);font-size:.85rem;letter-spacing:.08em;color:var(--accent);margin:0 0 .5rem}
+  .choices{display:flex;flex-direction:column;gap:.4rem;margin:.5rem 0 1rem}
+  .choices label{display:flex;gap:.55rem;align-items:flex-start;border:1px solid var(--edge);border-radius:8px;padding:.55rem .7rem;cursor:pointer;font-size:.84rem;color:var(--ink-2);background:var(--surface-2)}
+  .choices label:has(input:checked){border-color:var(--accent);background:var(--accent-dim);color:var(--ink)}
+  .status{font-family:var(--mono);font-size:.74rem;color:var(--ink-2);margin-top:.4rem}
+  .tips{font-size:.78rem;color:var(--ink-3);margin-top:.8rem}
+  .train-head{font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;color:var(--ink-2);text-transform:uppercase;margin:1rem 0 .45rem;padding-top:.9rem;border-top:1px dashed var(--edge)}
+  .train{display:flex;align-items:center;gap:.55rem;background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;padding:.5rem .6rem;text-decoration:none;color:inherit;margin-bottom:.4rem}
+  .train:hover,.train:focus-visible{border-color:var(--accent);outline:none}
+  .train .icon{width:28px;height:28px;flex:none;border:1px solid var(--edge);border-radius:6px;background:var(--surface);display:grid;place-items:center;font-family:var(--mono);font-size:.56rem;font-weight:700;color:var(--accent)}
+  .train b{display:block;font-size:.76rem;color:var(--ink)}
+  .train small{display:block;color:var(--ink-3);font-size:.66rem;font-family:var(--mono)}
+  .train .go{margin-left:auto;color:var(--accent);font-family:var(--mono);font-size:.8rem}
+  .report-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem}
+  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.65rem 1.1rem;font-family:var(--mono);font-size:.8rem;font-weight:700;cursor:pointer}
+  [data-theme="dark"] .primary{color:#04121f}
+  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.65rem 1.1rem;font-family:var(--mono);font-size:.8rem;cursor:pointer}
+  .ghost:hover,.primary:hover{filter:brightness(1.08)}
+  footer{max-width:1280px;margin:0 auto;padding:0 1rem 1.6rem;color:var(--ink-3);font-size:.7rem;font-family:var(--mono)}
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr}
+    .coach{position:static;max-height:none}
+    .work{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#desk">Skip to spreadsheet desk</a>
+
+<header>
+  <div class="brand">
+    <span class="sigil" aria-hidden="true">SS</span>
+    <span><b>ITE LAB NOTEBOOK</b><small>MOD 4 · ACT 1 · OBJ 3 · CRYSTAL SPREADSHEET</small></span>
+  </div>
+  <a class="hbtn" href="./">&#9666; MISSION</a>
+  <div class="spacer"></div>
+  <label class="agent-field">Agent
+    <input id="agentName" type="text" placeholder="name / ID" autocomplete="name">
+  </label>
+  <button class="hbtn" id="themeBtn">THEME</button>
+  <button class="hbtn" id="resetBtn">RESET</button>
+</header>
+
+<div class="layout">
+  <aside class="coach" aria-label="Mission coach">
+    <span class="stamp">LEVEL 2 CLEARANCE // CRYSTAL ANALYSIS</span>
+    <h1>Crystal size analysis</h1>
+    <p>Agent — the crystals from your synthesis are on my bench. I measured a random sample of 50
+    diameters from the batch; they are loaded in column A. Build the frequency distribution and
+    find out whether this batch can save Tomović. Report your findings through the mission memo
+    in Canvas.</p>
+    <div class="threshold"><b>MISSION CUTOFF</b><br>More than 60% of crystals must be smaller than 30&nbsp;nm for a one-dose antidote.</div>
+
+    <ol class="steps" id="stepList">
+      <li><button type="button" data-step="1" aria-current="step"><span class="n">STEP 1</span>Enter bin upper limits</button></li>
+      <li><button type="button" data-step="2"><span class="n">STEP 2</span>Use FREQUENCY</button></li>
+      <li><button type="button" data-step="3"><span class="n">STEP 3</span>Label bin ranges</button></li>
+      <li><button type="button" data-step="4"><span class="n">STEP 4</span>Read the chart</button></li>
+      <li><button type="button" data-step="5"><span class="n">STEP 5</span>Relative frequency &lt; 30 nm</button></li>
+      <li><button type="button" data-step="6"><span class="n">STEP 6</span>Carry values to Canvas</button></li>
+    </ol>
+
+    <div class="step-detail" id="stepDetail"></div>
+    <p class="tips">Click a cell, type in the formula bar, press Enter. Same spreadsheet habits as Sheets/Excel — this page is just the notebook workspace.</p>
+
+    <h2 class="train-head">Mission trainings</h2>
+    <a class="train" href="../training-frequency/">
+      <span class="icon" aria-hidden="true">MT</span>
+      <span><b>Interpreting Distributions</b>
+      <small>peaks &amp; shape · steps 1–4</small></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+    <a class="train" href="../training-relative-frequency/">
+      <span class="icon" aria-hidden="true">MT</span>
+      <span><b>Relative Frequency</b>
+      <small>estimate probability · step 5</small></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+  </aside>
+
+  <div class="desk" id="desk">
+    <div class="sheets-bar">
+      <span class="tag">CRYSTAL_SIZE_DATA</span>
+      <div class="fxbar" role="group" aria-label="Formula bar">
+        <span class="fxlabel" aria-hidden="true">ƒx</span>
+        <span class="cellname" id="activeCellName">B6</span>
+        <input id="fxInput" type="text" spellcheck="false" aria-label="Formula or value for selected cell" placeholder="Select a yellow-highlightable cell, then type here">
+      </div>
+    </div>
+
+    <div class="work">
+      <div class="sheet-wrap">
+        <h3>Table 1 · Frequency distribution workspace</h3>
+        <div class="sheet-scroll">
+          <table class="sheet" id="sheet" aria-label="Crystal size spreadsheet"></table>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <h3>Frequency distribution · column chart</h3>
+        <div class="chart-body">
+          <div id="chart" class="empty">Enter frequencies (or a FREQUENCY formula) to build the chart.</div>
+          <div class="gauge" id="gauge" hidden>
+            <div class="row"><span>Relative frequency &lt; 30 nm</span><b id="gaugeVal">—</b></div>
+            <div class="row"><span>Requirement</span><b>&gt; 60%</b></div>
+            <div class="meter" aria-hidden="true"><i id="gaugeFill"></i><span class="mark" title="60% threshold"></span></div>
+            <p class="status" id="gaugeNote"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="decide" id="decidePanel" hidden>
+      <h2>Step 6 — Carry notebook values into Canvas</h2>
+      <p style="font-size:.88rem;color:var(--ink-2);margin:.2rem 0 .8rem">
+        Graded questions are answered in Canvas. Use this summary as you work — it updates from your spreadsheet.
+      </p>
+      <div class="summary-grid" id="carryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem"></div>
+      <p class="status" id="decisionNote" style="margin-top:.8rem"></p>
+      <div class="report-actions">
+        <button class="primary" type="button" id="pdfBtn">Download notebook PDF</button>
+      </div>
+      <p class="status" id="reportStatus"></p>
+    </section>
+  </div>
+</div>
+
+<footer>ITE LAB NOTEBOOK · Obj 3 spreadsheet workspace · answers go in Canvas · separate from Objective 1 · key: ite-beetles-obj3-v1</footer>
+
+<script>
+"use strict";
+const STORE_KEY = "ite-beetles-obj3-v1";
+const DIAMETERS = [10.3,12.6,14.8,15.7,16.4,18.2,19.6,20.4,21.1,21.8,22.7,23.3,23.9,24.2,24.7,25.4,26.1,26.8,27.2,27.6,28.1,28.4,28.8,29.1,29.3,29.6,29.8,30.2,30.7,31.4,32.1,32.9,33.3,34.1,34.8,35.4,36.6,37.2,38.8,39.5,40.6,41.9,43.2,44.7,45.8,47.4,49.2,51.6,53.9,57.3];
+const EXPECTED_BINS = [15,20,25,30,35,40,45,50,55,60];
+const EXPECTED_LABELS = ["10-15","15-20","20-25","25-30","30-35","35-40","40-45","45-50","50-55","55-60"];
+const EDITABLE = new Set(["B6","B7","B8","B9","B10","B11","B12","B13","B14","B15","C6","D6","D7","D8","D9","D10","D11","D12","D13","D14","D15","E6"]);
+
+let state = {
+  agent:"", theme:"light", step:1, active:"B6",
+  cells:{} // address -> raw string
+};
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch(e){}
+if(!state.cells) state.cells = {};
+
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+const $ = id => document.getElementById(id);
+
+/* seed A column + headers conceptually in values map */
+function rawAt(addr){
+  addr = addr.toUpperCase();
+  const m = addr.match(/^([A-Z]+)(\d+)$/);
+  if(!m) return "";
+  const col=m[1], row=+m[2];
+  if(col==="A" && row>=6 && row<=55) return String(DIAMETERS[row-6]);
+  if(state.cells[addr]!=null) return String(state.cells[addr]);
+  return "";
+}
+
+function parseRef(token){
+  const m = String(token).toUpperCase().match(/^([A-Z]+)(\d+)$/);
+  if(!m) return null;
+  return {col:m[1], row:+m[2], addr:m[1]+m[2]};
+}
+function colToNum(c){ let n=0; for(let i=0;i<c.length;i++) n=n*26+(c.charCodeAt(i)-64); return n; }
+function numToCol(n){ let s=""; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
+
+function expandRange(a,b){
+  const A=parseRef(a), B=parseRef(b);
+  if(!A||!B) throw new Error("bad range");
+  const c0=Math.min(colToNum(A.col),colToNum(B.col));
+  const c1=Math.max(colToNum(A.col),colToNum(B.col));
+  const r0=Math.min(A.row,B.row), r1=Math.max(A.row,B.row);
+  const out=[];
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) out.push(numToCol(c)+r);
+  return out;
+}
+
+const _visiting=new Set();
+let _freqCache=null; // {origin:"C6", counts:[...]} when C6 holds FREQUENCY
+let _freqRefreshing=false;
+
+function refreshFreqCache(){
+  if(_freqRefreshing) return;
+  _freqRefreshing=true;
+  _freqCache=null;
+  const raw=(rawAt("C6")||"").trim();
+  if(!raw.toUpperCase().startsWith("=FREQUENCY")){ _freqRefreshing=false; return; }
+  try{
+    const v=evalFormula(raw.slice(1), "C6");
+    if(v && v.freqSpill) _freqCache={origin:"C6", counts:v.freqSpill};
+  }catch(e){ _freqCache=null; }
+  _freqRefreshing=false;
+}
+
+function valueAt(addr){
+  addr=String(addr).toUpperCase();
+  if(_visiting.has(addr)) throw new Error("circular ref");
+  const ref=parseRef(addr);
+
+  // FREQUENCY spill: empty C7:C16 read from C6 array result
+  if(ref && ref.col==="C" && ref.row>=6 && ref.row<=16){
+    const own=(state.cells[addr]||"").trim();
+    if(!own || (addr==="C6" && own.toUpperCase().startsWith("=FREQUENCY"))){
+      if(!_freqCache) refreshFreqCache();
+      if(_freqCache){
+        const idx=ref.row-6;
+        if(idx>=0 && idx<_freqCache.counts.length) return _freqCache.counts[idx];
+      }
+    }
+  }
+
+  const raw=rawAt(addr).trim();
+  if(raw==="") return null;
+  if(raw.startsWith("=")){
+    _visiting.add(addr);
+    try{
+      const v=evalFormula(raw.slice(1), addr);
+      if(v && typeof v==="object" && v.freqSpill){
+        _freqCache={origin:addr, counts:v.freqSpill};
+        return v.freqSpill[0];
+      }
+      return v;
+    }
+    finally{ _visiting.delete(addr); }
+  }
+  const n=parseFloat(raw);
+  if(!isNaN(n) && /^-?\d/.test(raw)) return n;
+  return raw;
+}
+
+function evalFormula(src, selfAddr){
+  // Support: numbers, + - * / ( ), A1 refs, A1:A10 ranges inside FREQUENCY/SUM, FREQUENCY(), SUM()
+  let i=0; const s=src.replace(/\s+/g,"");
+  function peek(){ return s[i]; }
+  function eat(ch){ if(s[i]!==ch) throw new Error("expected "+ch); i++; }
+  function parsePrimary(){
+    if(peek()==="("){ eat("("); const v=parseExpr(); eat(")"); return v; }
+    if(peek()==="-"){ i++; return -parsePrimary(); }
+    if(peek()==="+"){ i++; return parsePrimary(); }
+    // function or number or ref
+    if(/[A-Za-z]/.test(peek())){
+      let j=i; while(j<s.length && /[A-Za-z0-9]/.test(s[j])) j++;
+      const name=s.slice(i,j).toUpperCase(); i=j;
+      if(peek()==="("){
+        eat("(");
+        const args=[];
+        if(peek()!==")"){
+          args.push(parseArg());
+          while(peek()===","){ eat(","); args.push(parseArg()); }
+        }
+        eat(")");
+        return callFn(name, args);
+      }
+      // bare cell ref
+      const v=valueAt(name);
+      if(v==null||(typeof v==="number"&&isNaN(v))) throw new Error(name+" empty");
+      if(typeof v==="string") throw new Error(name+" not numeric");
+      return v;
+    }
+    if(/[0-9.]/.test(peek())){
+      let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++;
+      const n=parseFloat(s.slice(i,j)); i=j;
+      if(isNaN(n)) throw new Error("bad number");
+      return n;
+    }
+    throw new Error("unexpected “"+(peek()||"end")+"”");
+  }
+  function parseArg(){
+    // range A6:A55 or expression
+    let j=i;
+    const rangeMatch = s.slice(i).match(/^([A-Za-z]+\d+):([A-Za-z]+\d+)/);
+    if(rangeMatch){
+      i += rangeMatch[0].length;
+      return {range: expandRange(rangeMatch[1], rangeMatch[2])};
+    }
+    return parseExpr();
+  }
+  function parseTerm(){
+    let v=parsePrimary();
+    while(peek()==="*"||peek()==="/"){
+      const op=peek(); i++;
+      const r=parsePrimary();
+      if(op==="/"&&r===0) throw new Error("division by zero");
+      v = op==="*" ? v*r : v/r;
+    }
+    return v;
+  }
+  function parseExpr(){
+    let v=parseTerm();
+    while(peek()==="+"||peek()==="-"){
+      const op=peek(); i++;
+      const r=parseTerm();
+      v = op==="+" ? v+r : v-r;
+    }
+    return v;
+  }
+  function callFn(name, args){
+    if(name==="SUM"){
+      let t=0;
+      args.forEach(a=>{
+        if(a && a.range) a.range.forEach(addr=>{ const v=valueAt(addr); if(typeof v==="number") t+=v; });
+        else if(typeof a==="number") t+=a;
+      });
+      return t;
+    }
+    if(name==="FREQUENCY"){
+      if(args.length!==2 || !args[0].range || !args[1].range) throw new Error("FREQUENCY needs two ranges");
+      const data=args[0].range.map(a=>valueAt(a)).filter(v=>typeof v==="number");
+      const bins=args[1].range.map(a=>valueAt(a)).filter(v=>typeof v==="number");
+      // Excel FREQUENCY: array with bins.length+1 (overflow). When entered in C6 alone as array, spill down.
+      // We store formula only on C6 and spill computed values for display/chart.
+      const counts=new Array(bins.length+1).fill(0);
+      data.forEach(v=>{
+        let placed=false;
+        for(let b=0;b<bins.length;b++){
+          if(v<=bins[b]){ counts[b]++; placed=true; break; }
+        }
+        if(!placed) counts[bins.length]++;
+      });
+      return {freqSpill: counts, binsLen: bins.length};
+    }
+    throw new Error("unknown function "+name);
+  }
+  const v=parseExpr();
+  if(i<s.length) throw new Error("extra input");
+  return v;
+}
+
+function resolvedNumber(addr){
+  try{
+    const v=valueAt(addr);
+    return typeof v==="number" ? v : null;
+  }catch(e){ return null; }
+}
+
+function displayFor(addr){
+  const raw=rawAt(addr).trim();
+  const spill=freqSpillMap();
+  const ref=parseRef(addr);
+  if(ref && ref.col==="C" && spill && ref.row>=6 && ref.row<=16 && (!raw || raw.toUpperCase().startsWith("=FREQUENCY"))){
+    return {
+      text:String(spill[ref.row-6]),
+      cls: ref.row===6 ? "input formula-ok" : "given formula-ok",
+      title: raw || "spilled from C6 FREQUENCY"
+    };
+  }
+  if(!raw) return {text:"", cls: EDITABLE.has(addr)?"input":""};
+  if(!raw.startsWith("=")){
+    if(EDITABLE.has(addr)) return {text:raw, cls:"input"};
+    return {text:raw, cls:"given"};
+  }
+  try{
+    const v=valueAt(addr);
+    if(typeof v==="number") return {text:String(Number(v.toPrecision(6))), cls:"input formula-ok", title:raw};
+    return {text:String(v), cls:"input formula-ok", title:raw};
+  }catch(e){
+    return {text:"#ERR", cls:"input formula-bad", title:e.message};
+  }
+}
+
+function freqSpillMap(){
+  refreshFreqCache();
+  return _freqCache ? _freqCache.counts : null;
+}
+
+function buildSheet(){
+  refreshFreqCache();
+  const headers=[
+    ["A","Measured crystal diameter (nm)"],
+    ["B","Bin upper limits"],
+    ["C","Frequency"],
+    ["D","Crystal diameter (nm)"],
+    ["E","Rel. freq. <30 nm (%)"]
+  ];
+  let html='<thead><tr><th class="corner" scope="col"></th>';
+  headers.forEach(([c,h])=>{ html+='<th scope="col">'+c+'<span class="colhint">'+h+'</span></th>'; });
+  html+="</tr></thead><tbody>";
+  for(let r=5;r<=55;r++){
+    html+='<tr><th class="rowhead" scope="row">'+r+'</th>';
+    for(let c=1;c<=5;c++){
+      const col=numToCol(c);
+      const addr=col+r;
+      if(r===5){
+        const labels={A:"Meassured crystal diameter (nm)",B:"Bin upper limits",C:"Frequency",D:"Crystal diameter (nm)",E:"Relative frequency of crystal size less than 30 nm (%)"};
+        html+='<td class="given" style="text-align:left;white-space:normal;max-width:140px;font-size:.65rem">'+labels[col]+'</td>';
+        continue;
+      }
+      const disp=displayFor(addr);
+      const selectable = EDITABLE.has(addr) || (col==="C" && r>=6 && r<=16);
+      const sel = state.active===addr ? " selected" : "";
+      const cls = (disp.cls||"") + sel + (selectable && !(disp.cls||"").includes("input") ? " input" : "");
+      html+='<td class="'+cls.trim()+'" data-addr="'+addr+'" title="'+(disp.title||"")+'" tabindex="'+(selectable?0:-1)+'">'+
+        (disp.text===""?(selectable?"&nbsp;":""):escapeHtml(disp.text))+'</td>';
+    }
+    html+="</tr>";
+  }
+  html+="</tbody>";
+  $("sheet").innerHTML=html;
+  $("sheet").querySelectorAll("td[data-addr]").forEach(td=>{
+    td.addEventListener("click",()=>selectCell(td.dataset.addr));
+    td.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){ e.preventDefault(); selectCell(td.dataset.addr); $("fxInput").focus(); }
+    });
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+function selectCell(addr){
+  addr=addr.toUpperCase();
+  // allow selecting spill cells to inspect, but only edit EDITABLE
+  state.active=addr;
+  $("activeCellName").textContent=addr;
+  const editable=EDITABLE.has(addr);
+  const fx=$("fxInput");
+  fx.readOnly=!editable;
+  fx.value = editable ? (state.cells[addr]||"") : (rawAt(addr)||"");
+  if(!editable && addr.startsWith("C") && freqSpillMap()){
+    fx.value = (state.cells["C6"]||"");
+    $("activeCellName").textContent=addr+" · spill";
+  }
+  save();
+  buildSheet();
+  // restore selection highlight without full rebuild flicker — rebuild already applied
+  updateCoachChecks();
+  refreshChart();
+}
+
+function commitFx(){
+  const addr=state.active;
+  if(!EDITABLE.has(addr)) return;
+  state.cells[addr]=$("fxInput").value;
+  // If user types FREQUENCY on C6, clear manual C7:C16 overrides
+  if(addr==="C6" && String(state.cells.C6||"").toUpperCase().includes("FREQUENCY")){
+    for(let r=7;r<=16;r++) delete state.cells["C"+r];
+  }
+  save();
+  buildSheet();
+  refreshChart();
+  refreshGauge();
+  updateCoachChecks();
+  refreshCarry();
+}
+
+function binsReady(){
+  return EXPECTED_BINS.every((b,i)=>Number(rawAt("B"+(6+i)))===b);
+}
+function labelsReady(){
+  return EXPECTED_LABELS.every((lab,i)=>{
+    const v=String(rawAt("D"+(6+i))).replace(/\s+/g,"");
+    return v===lab.replace(/\s+/g,"");
+  });
+}
+function frequenciesReady(){
+  const spill=freqSpillMap();
+  if(spill) return spill.slice(0,10).every(n=>typeof n==="number");
+  // allow manual counts
+  return [3,4,8,12,8,5,4,3,2,1].every((n,i)=>Number(resolvedNumber("C"+(6+i)))===n || Number(rawAt("C"+(6+i)))===n);
+}
+function relFreqValue(){
+  try{
+    const v=valueAt("E6");
+    if(typeof v==="number") return v;
+  }catch(e){}
+  const n=parseFloat(rawAt("E6"));
+  return isNaN(n)?null:n;
+}
+
+function refreshChart(){
+  const labels=[], counts=[];
+  for(let i=0;i<10;i++){
+    const lab=String(rawAt("D"+(6+i))||"").trim();
+    let c=null;
+    const spill=freqSpillMap();
+    if(spill) c=spill[i];
+    else {
+      const raw=rawAt("C"+(6+i)).trim();
+      if(raw.startsWith("=")) c=resolvedNumber("C"+(6+i));
+      else { const n=parseFloat(raw); c=isNaN(n)?null:n; }
+    }
+    if(lab && c!=null){ labels.push(lab); counts.push(c); }
+  }
+  const box=$("chart");
+  if(!labels.length){
+    box.innerHTML='<p class="empty">Complete bin labels (D) and frequencies (C) to draw the column chart.<br>Axis titles: Frequency · Crystal diameter (nm)</p>';
+    return;
+  }
+  const max=Math.max(...counts,1);
+  const W=420,H=280,padL=42,padR=12,padT=18,padB=58;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const bw=Math.min(28, plotW/labels.length*0.62);
+  const gap=(plotW-labels.length*bw)/labels.length;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Column chart of crystal diameter frequencies">';
+  s+='<text x="14" y="'+(padT+plotH/2)+'" transform="rotate(-90 14 '+(padT+plotH/2)+')" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--ink-2)">Frequency</text>';
+  for(let i=0;i<=4;i++){
+    const gv=max*i/4, gy=padT+plotH-(gv/max)*plotH;
+    s+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="var(--edge)" />';
+    s+='<text x="'+(padL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="10" font-family="var(--mono)" fill="var(--ink-3)">'+Math.round(gv)+'</text>';
+  }
+  labels.forEach((lab,i)=>{
+    const x=padL+gap/2+i*(bw+gap);
+    const bh=(counts[i]/max)*plotH;
+    const y=padT+plotH-bh;
+    const below30 = /^(10-15|15-20|20-25|25-30)$/.test(lab.replace(/\s/g,""));
+    s+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="3" fill="'+(below30?"var(--chart)":"color-mix(in srgb,var(--chart) 45%, var(--ink-3))")+'"><title>'+lab+': '+counts[i]+'</title></rect>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(y-5)+'" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--ink)">'+counts[i]+'</text>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-28)+'" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="var(--ink-2)" transform="rotate(-40 '+(x+bw/2)+' '+(H-28)+')">'+lab+'</text>';
+  });
+  s+='<text x="'+(padL+plotW/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--ink-2)">Crystal diameter (nm)</text>';
+  // 30 nm cut guide between 25-30 and 30-35 if present
+  const cutIdx=labels.findIndex(l=>l.replace(/\s/g,"")==="25-30");
+  if(cutIdx>=0 && cutIdx<labels.length-1){
+    const x=padL+gap/2+cutIdx*(bw+gap)+bw+gap/2;
+    s+='<line x1="'+x+'" y1="'+padT+'" x2="'+x+'" y2="'+(padT+plotH)+'" stroke="var(--threshold)" stroke-dasharray="4 4" stroke-width="1.5"/>';
+    s+='<text x="'+x+'" y="'+(padT+10)+'" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="var(--threshold)">30 nm</text>';
+  }
+  s+="</svg>";
+  box.innerHTML=s;
+}
+
+function refreshGauge(){
+  const g=$("gauge");
+  const rf=relFreqValue();
+  if(rf==null){ g.hidden=true; return; }
+  g.hidden=false;
+  $("gaugeVal").textContent=Number(rf.toPrecision(4))+"%";
+  $("gaugeFill").style.width=Math.min(100,Math.max(0,rf))+"%";
+  g.classList.remove("pass","fail");
+  $("gaugeNote").textContent = "Compare your relative frequency to the 60% mission requirement — the go/no-go call is yours to make in Canvas.";
+}
+
+const STEP_COPY = {
+  1:{
+    title:"Enter bin upper limits",
+    body:"In cells B6:B15, enter the upper limit of each bin: 15, 20, 25, 30, 35, 40, 45, 50, 55, 60. These bins match the Crystal diameter ranges you will label in Step 3.",
+    fx:null, target:"B6", fill:()=>{
+      EXPECTED_BINS.forEach((b,i)=>{ state.cells["B"+(6+i)]=String(b); });
+      save(); selectCell("B6"); buildSheet(); refreshChart(); updateCoachChecks();
+    }
+  },
+  2:{
+    title:"Use the FREQUENCY function",
+    body:"Select cell C6 and enter a FREQUENCY formula that counts how many diameters in A6:A55 fall into the bins in B6:B15. In Sheets/Excel this is an array formula; here it spills automatically into C6:C16 (ignore the overflow row C16 for the chart).",
+    fx:"=FREQUENCY(A6:A55,B6:B15)", target:"C6",
+    fill:()=>{ state.cells.C6="=FREQUENCY(A6:A55,B6:B15)"; for(let r=7;r<=16;r++) delete state.cells["C"+r]; save(); selectCell("C6"); buildSheet(); refreshChart(); updateCoachChecks(); }
+  },
+  3:{
+    title:"Label each bin range",
+    body:"In D6:D15 enter the bin labels used on the chart’s horizontal axis: 10-15, 15-20, 20-25, 25-30, 30-35, 35-40, 40-45, 45-50, 50-55, 55-60.",
+    fx:null, target:"D6",
+    fill:()=>{ EXPECTED_LABELS.forEach((lab,i)=>{ state.cells["D"+(6+i)]=lab; }); save(); selectCell("D6"); buildSheet(); refreshChart(); updateCoachChecks(); }
+  },
+  4:{
+    title:"Read the frequency distribution",
+    body:"The column chart uses frequencies (C) and labels (D). Teal bars are bins below 30 nm. When Canvas asks which distribution matches yours, use the first-bin frequency from cell C6 (10–15 nm).",
+    fx:null, target:"D6", fill:null
+  },
+  5:{
+    title:"Relative frequency of crystals smaller than 30 nm",
+    body:"Bins below 30 nm are 10-15 through 25-30 (C6:C9). In E6 enter a formula that divides their sum by 50 (total crystals) and multiplies by 100. You will use that percentage when Canvas asks about estimated probability.",
+    fx:"=SUM(C6:C9)/50*100", target:"E6",
+    fill:()=>{ state.cells.E6="=SUM(C6:C9)/50*100"; save(); selectCell("E6"); buildSheet(); refreshGauge(); updateCoachChecks(); refreshCarry(); }
+  },
+  6:{
+    title:"Carry values to Canvas",
+    body:"Keep this notebook open while you answer in Canvas. Use C6 when the memo asks about the first bin’s frequency, E6 for relative frequency (%), and compare E6 to the 60% cutoff for the go/no-go items. Download the notebook PDF below for your lab report record — graded answers are not entered on this page.",
+    fx:null, target:"E6", fill:null
+  }
+};
+
+function renderStepDetail(){
+  const step=state.step;
+  const c=STEP_COPY[step];
+  let html='<h2>'+c.title+'</h2><p>'+c.body+'</p>';
+  if(c.fx) html+='<div class="fxbox">'+c.fx+'</div><button type="button" class="insert" id="insertFx">Insert formula into '+(c.target||"cell")+'</button>';
+  else if(c.fill) html+='<button type="button" class="insert" id="insertFx">Fill step values</button>';
+  $("stepDetail").innerHTML=html;
+  const btn=$("insertFx");
+  if(btn){
+    btn.addEventListener("click",()=>{
+      if(c.fx){
+        state.cells[c.target]=c.fx;
+        if(c.target==="C6") for(let r=7;r<=16;r++) delete state.cells["C"+r];
+        save(); selectCell(c.target); $("fxInput").value=c.fx; buildSheet(); refreshChart(); refreshGauge(); updateCoachChecks(); refreshCarry();
+      } else if(c.fill) c.fill();
+    });
+  }
+  $("decidePanel").hidden = step!==6;
+  if(step===6) refreshCarry();
+  document.querySelectorAll("#stepList button").forEach(b=>{
+    b.setAttribute("aria-current", Number(b.dataset.step)===step ? "step" : "false");
+  });
+}
+
+function updateCoachChecks(){
+  const rf=relFreqValue();
+  const done={
+    1: binsReady(),
+    2: !!freqSpillMap() || frequenciesReady(),
+    3: labelsReady(),
+    4: labelsReady() && (freqSpillMap()||frequenciesReady()),
+    5: rf!=null,
+    6: rf!=null && (freqSpillMap()||frequenciesReady())
+  };
+  document.querySelectorAll("#stepList button").forEach(b=>{
+    b.classList.toggle("done", !!done[b.dataset.step]);
+  });
+}
+
+function firstBinFrequency(){
+  const spill=freqSpillMap();
+  if(spill) return spill[0];
+  return resolvedNumber("C6");
+}
+
+function refreshCarry(){
+  const grid=$("carryGrid");
+  const note=$("decisionNote");
+  if(!grid) return;
+  const c6=firstBinFrequency();
+  const rf=relFreqValue();
+  const items=[
+    ["Cell C6 · first bin frequency", c6==null?"— finish Step 2 —":String(c6), "Use when Canvas asks which distribution / first-bin count matches your chart."],
+    ["Cell E6 · relative frequency (%)", rf==null?"— finish Step 5 —":String(Number(rf.toPrecision(4))), "Enter this percent (number only) when Canvas asks for estimated probability &lt; 30 nm."],
+    ["Mission requirement", "&gt; 60% smaller than 30 nm", "Compare your E6 value to this cutoff yourself for the Canvas go/no-go and evidence items."]
+  ];
+  grid.innerHTML=items.map(([label,val,hint])=>
+    '<div style="background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;padding:.7rem .8rem">'+
+    '<b style="display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase;margin-bottom:.25rem">'+label+'</b>'+
+    '<span style="font-family:var(--mono);font-size:1.15rem;color:var(--ink)">'+val+'</span>'+
+    '<p style="margin:.35rem 0 0;font-size:.78rem;color:var(--ink-3)">'+hint+'</p></div>'
+  ).join("");
+  if(rf!=null && c6!=null){
+    note.style.color="var(--good)";
+    note.textContent="Notebook values are ready. Leave this page open and answer the graded items in Canvas.";
+  } else {
+    note.style.color="var(--ink-2)";
+    note.textContent="Finish the spreadsheet steps above — this card only tracks values for Canvas.";
+  }
+}
+
+function binFrequency(i){
+  const spill=freqSpillMap();
+  if(spill) return typeof spill[i]==="number" ? spill[i] : null;
+  return resolvedNumber("C"+(6+i));
+}
+
+function buildPdf(){
+  const status=$("reportStatus");
+  const lib=window.jspdf && window.jspdf.jsPDF;
+  if(!lib){ status.textContent="PDF library offline — use your browser's Print > Save as PDF instead."; return; }
+  const doc=new lib({unit:"pt",format:"letter"});
+  const W=doc.internal.pageSize.getWidth(), M=54; let y=64;
+  doc.setFont("courier","bold"); doc.setFontSize(14);
+  doc.text("ITE LAB NOTEBOOK — OBJECTIVE 3 CRYSTAL ANALYSIS",M,y); y+=18;
+  doc.setFont("courier","normal"); doc.setFontSize(10);
+  doc.text("Meet the Beetles  ·  Module 4, Act 1, Objective 3",M,y); y+=14;
+  doc.text("Agent: "+(state.agent||"(unnamed)")+"    Exported: "+new Date().toLocaleString(),M,y); y+=14;
+  doc.text("Graded answers are submitted in Canvas. This PDF is a notebook record.",M,y); y+=10;
+  doc.setDrawColor(120); doc.line(M,y,W-M,y); y+=22;
+
+  doc.setFont("courier","bold"); doc.setFontSize(11);
+  doc.text("Table 1 - Frequency distribution (n = 50 crystals)",M,y); y+=16;
+  doc.setFont("courier","normal"); doc.setFontSize(9.5);
+  doc.text("Bin (nm)",M,y); doc.text("Upper limit",M+140,y); doc.text("Frequency",M+260,y); y+=6;
+  doc.line(M,y,M+330,y); y+=12;
+  const freqs=[];
+  for(let i=0;i<10;i++){
+    const lab=String(rawAt("D"+(6+i))||EXPECTED_LABELS[i]).trim()||EXPECTED_LABELS[i];
+    const lim=String(rawAt("B"+(6+i))||"—");
+    const f=binFrequency(i);
+    freqs.push(f);
+    doc.text(lab,M,y); doc.text(lim,M+140,y); doc.text(f==null?"—":String(f),M+260,y); y+=13;
+  }
+  y+=8;
+
+  // bar chart drawn from the same frequencies as the on-screen SVG
+  if(freqs.some(f=>typeof f==="number")){
+    y+=8;
+    doc.setFont("courier","bold"); doc.setFontSize(11);
+    doc.text("Frequency distribution - column chart",M,y); y+=12;
+    const chartX=M, chartY=y, chartW=W-2*M, chartH=130;
+    const maxF=Math.max(...freqs.map(f=>typeof f==="number"?f:0),1);
+    const bw=chartW/10*0.6, gap=chartW/10*0.4;
+    doc.setDrawColor(150);
+    doc.line(chartX,chartY+chartH,chartX+chartW,chartY+chartH);
+    doc.line(chartX,chartY,chartX,chartY+chartH);
+    doc.setFontSize(7.5); doc.setFont("courier","normal");
+    for(let i=0;i<10;i++){
+      const f=freqs[i];
+      const x=chartX+gap/2+i*(bw+gap);
+      if(typeof f==="number" && f>0){
+        const bh=(f/maxF)*(chartH-16);
+        const below30=i<4;
+        if(below30) doc.setFillColor(15,107,124); else doc.setFillColor(150,160,170);
+        doc.rect(x,chartY+chartH-bh,bw,bh,"F");
+        doc.text(String(f),x+bw/2,chartY+chartH-bh-3,{align:"center"});
+      }
+      const lab=String(rawAt("D"+(6+i))||EXPECTED_LABELS[i]).trim()||EXPECTED_LABELS[i];
+      doc.text(lab,x+bw/2,chartY+chartH+10,{align:"center"});
+    }
+    doc.text("Crystal diameter (nm)",chartX+chartW/2,chartY+chartH+22,{align:"center"});
+    doc.text("Frequency",chartX-4,chartY-4,{align:"left"});
+    doc.setFontSize(8);
+    doc.text("Solid teal bars = bins below the 30 nm cutoff",chartX,chartY+chartH+34);
+    y=chartY+chartH+48;
+  }
+
+  doc.setFont("courier","bold"); doc.setFontSize(11);
+  doc.text("Relative frequency and antidote decision",M,y); y+=16;
+  doc.setFont("courier","normal"); doc.setFontSize(10);
+  const rf=relFreqValue();
+  const e6raw=(rawAt("E6")||"").trim();
+  doc.text("Relative frequency < 30 nm (E6):",M,y);
+  doc.text(rf==null?"— not recorded —":Number(rf.toPrecision(4))+" %"+(e6raw.startsWith("=")?"   ["+e6raw+"]":""),W-M,y,{align:"right"}); y+=15;
+  doc.text("Mission requirement:",M,y); doc.text("> 60% of crystals smaller than 30 nm",W-M,y,{align:"right"}); y+=15;
+  if(rf!=null){
+    const verdictLines=doc.splitTextToSize(
+      "Analysis: compare the recorded relative frequency to the 60% mission requirement to decide "+
+      "whether the batch meets the one-dose crystal size requirement. Report your decision and "+
+      "supporting evidence through the mission memo in Canvas.", W-2*M);
+    doc.text(verdictLines,M,y); y+=verdictLines.length*13+6;
+  }
+  y+=10;
+  doc.setFontSize(8.5); doc.setTextColor(120);
+  doc.text("Generated by ITE Lab Notebook. Enter graded answers in Canvas from cells C6 and E6.",M,y);
+  const agent=(state.agent||"agent").replace(/[^A-Za-z0-9_-]+/g,"_");
+  doc.save("ITE_Beetles_Obj3_Notebook_"+agent+".pdf");
+  status.textContent="Notebook PDF downloaded. Enter graded answers in Canvas.";
+}
+
+function initUI(){
+  document.querySelectorAll("#stepList button").forEach(b=>{
+    b.addEventListener("click",()=>{ state.step=Number(b.dataset.step); save(); renderStepDetail(); });
+  });
+  $("fxInput").addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); commitFx(); }
+  });
+  $("fxInput").addEventListener("blur",()=>{ if(EDITABLE.has(state.active)) commitFx(); });
+  const agent=$("agentName");
+  agent.value=state.agent||"";
+  agent.addEventListener("input",()=>{ state.agent=agent.value; save(); });
+  $("themeBtn").addEventListener("click",()=>{
+    state.theme=state.theme==="light"?"dark":"light"; save(); applyTheme(); refreshChart();
+  });
+  $("resetBtn").addEventListener("click",()=>{
+    if(confirm("Clear Objective 3 spreadsheet work on this device?")){ localStorage.removeItem(STORE_KEY); location.reload(); }
+  });
+  $("pdfBtn").addEventListener("click",buildPdf);
+}
+
+function applyTheme(){
+  document.documentElement.dataset.theme = state.theme==="dark" ? "dark" : "";
+}
+
+initUI();
+applyTheme();
+renderStepDetail();
+selectCell(state.active && EDITABLE.has(state.active) ? state.active : "B6");
+refreshGauge();
+refreshCarry();
+updateCoachChecks();
+</script>
+</body>
+</html>

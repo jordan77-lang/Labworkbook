@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITE Mission Archive — Mod 4 Act 1: Meet the Beetles</title>
+<style>
+  :root{
+    --bg:#070d1a; --bg-grid:rgba(56,189,248,.045);
+    --surface:#0d1526; --surface-2:#111c33; --edge:#1e2f52;
+    --ink:#e6edf7; --ink-2:#9fb0ca; --ink-3:#64748b;
+    --accent:#38bdf8; --accent-dim:rgba(56,189,248,.14);
+    --warn:#fbbf24; --good:#34d399; --field:#0ea5e9;
+    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  [data-theme="light"]{
+    --bg:#eef2f7; --bg-grid:rgba(30,64,175,.05);
+    --surface:#ffffff; --surface-2:#f4f7fb; --edge:#d4dce8;
+    --ink:#152238; --ink-2:#44536b; --ink-3:#7b8aa0;
+    --accent:#0369a1; --accent-dim:rgba(3,105,161,.10);
+    --warn:#b45309; --good:#047857;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+    background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:32px 32px;min-height:100vh;line-height:1.55;
+    display:flex;flex-direction:column;
+  }
+  header{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--edge);
+    background:color-mix(in srgb,var(--surface) 88%,transparent)}
+  .sigil{width:36px;height:36px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;
+    color:var(--accent);font-weight:700;font-size:.85rem;font-family:var(--mono)}
+  header b{font-family:var(--mono);letter-spacing:.14em;font-size:.95rem}
+  header small{display:block;color:var(--ink-2);font-size:.66rem;letter-spacing:.2em;font-family:var(--mono)}
+  .spacer{flex:1}
+  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;
+    padding:.45rem .7rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);text-decoration:none}
+  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .wrap{max-width:1080px;margin:0 auto;padding:2.2rem 1.2rem;flex:1;width:100%}
+  .intro{max-width:720px;margin-bottom:1.6rem}
+  .stamp{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.22em;color:var(--warn);
+    border:1px solid var(--warn);border-radius:4px;padding:.12rem .5rem;margin-bottom:.8rem}
+  h1{font-family:var(--mono);font-size:1.45rem;letter-spacing:.06em;margin:.2rem 0 .6rem}
+  .intro p{color:var(--ink-2);font-size:.95rem}
+  .memo{
+    background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:1.2rem 1.35rem;
+    margin-bottom:1.8rem;color:var(--ink-2);font-size:.9rem;
+  }
+  .memo b{color:var(--ink)}
+  .memo .sig{font-family:var(--mono);font-size:.8rem;color:var(--ink);margin-top:.9rem}
+
+  .missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.1rem}
+  .card{
+    display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--edge);
+    border-radius:14px;padding:1.4rem 1.4rem 1.2rem;text-decoration:none;color:inherit;
+    transition:transform .15s,border-color .15s;position:relative;overflow:hidden;
+  }
+  .card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--accent);outline:none}
+  .card .acttag{font-family:var(--mono);font-size:.66rem;letter-spacing:.22em;color:var(--accent);margin-bottom:.5rem}
+  .card h2{font-family:var(--mono);font-size:1.05rem;letter-spacing:.04em;margin:0 0 .5rem;color:var(--ink)}
+  .card p{color:var(--ink-2);font-size:.85rem;margin:0 0 1rem;flex:1}
+  .skills{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:1.1rem}
+  .skills span{font-family:var(--mono);font-size:.64rem;letter-spacing:.06em;color:var(--ink-2);
+    border:1px solid var(--edge);border-radius:99px;padding:.15rem .55rem;background:var(--surface-2)}
+  .enter{
+    align-self:flex-start;font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.08em;
+    background:var(--accent);color:#04121f;border-radius:8px;padding:.6rem 1rem;
+  }
+  .card:hover .enter{filter:brightness(1.12)}
+  .card.sheet .acttag{color:var(--good)}
+  .card.sheet .enter{background:var(--good);color:#03140c}
+  .card.soon{opacity:.72;pointer-events:none}
+  .fieldnote{
+    margin-top:.2rem;font-size:.72rem;color:var(--ink-3);border-top:1px dashed var(--edge);padding-top:.6rem;
+  }
+  .warn-note{
+    margin:1.4rem 0 0;padding:.85rem 1rem;border:1px dashed var(--warn);border-radius:10px;
+    font-size:.82rem;color:var(--ink-2);background:color-mix(in srgb,var(--warn) 8%,var(--surface));
+  }
+  .warn-note b{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--warn);display:block;margin-bottom:.25rem}
+  .res-head{font-family:var(--mono);font-size:.78rem;letter-spacing:.2em;color:var(--ink-2);
+    margin:2.4rem 0 .9rem;text-transform:uppercase;display:flex;align-items:center;gap:.8rem}
+  .res-head::after{content:"";flex:1;height:1px;background:var(--edge)}
+  .res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.8rem}
+  .res{
+    display:flex;align-items:center;gap:.8rem;background:var(--surface);border:1px solid var(--edge);
+    border-radius:10px;padding:.85rem 1rem;text-decoration:none;color:inherit;
+  }
+  .res:hover,.res:focus-visible{border-color:var(--accent);outline:none}
+  .res .icon{
+    width:38px;height:38px;flex:none;border:1px solid var(--edge);border-radius:8px;background:var(--surface-2);
+    display:grid;place-items:center;font-family:var(--mono);font-size:.62rem;font-weight:700;color:var(--accent);
+  }
+  .res b{display:block;font-size:.86rem;color:var(--ink)}
+  .res small{display:block;color:var(--ink-3);font-size:.72rem;font-family:var(--mono)}
+  .res .go{margin-left:auto;color:var(--accent);font-family:var(--mono)}
+  footer{max-width:1080px;margin:0 auto;padding:0 1.2rem 1.6rem;color:var(--ink-3);font-size:.72rem;
+    font-family:var(--mono);width:100%}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="sigil" aria-hidden="true">ITE</span>
+  <span><b>ITE MISSION ARCHIVE</b><small>MODULE 4 · ACT 1 · MEET THE BEETLES</small></span>
+  <div class="spacer"></div>
+  <a class="hbtn" href="../index.html">&#9666; MODULES</a>
+  <button class="hbtn" id="themeBtn">THEME</button>
+</header>
+
+<div class="wrap">
+  <div class="intro">
+    <span class="stamp">LEVEL 2 CLEARANCE // ANTIDOTE SYNTHESIS</span>
+    <h1>MEET THE BEETLES</h1>
+    <p>Theodore Tomović is dying of thallium poisoning inside Siyahbalina Prison. Prussian blue
+    can trap Tl⁺ — but only if the crystals are small enough for one fast dose. These terminals
+    are your <b>lab notebook</b> — where you calculate, log, and chart. Graded questions stay in
+    Canvas. Objective 1 and Objective 3 stay separate so prediction work is never spoiled by
+    sample analysis.</p>
+  </div>
+
+  <aside class="memo" aria-label="Mission briefing excerpt">
+    <p><b>Subject:</b> Thallium poisoning. Antidote synthesis required.</p>
+    <p>ITE will get one delivery. One dose. Smaller Prussian blue crystals expose more surface
+    area for the same mass, giving Tl⁺ access to more trapping cavities at once. Scientific
+    evidence is our only leverage.</p>
+    <p class="sig">— Dr. Susan Forrestal, ITE Director</p>
+  </aside>
+
+  <nav class="missions" aria-label="Objective terminals">
+    <a class="card" href="obj1.html">
+      <span class="acttag">OBJECTIVE 1 · PRELAB</span>
+      <h2>SELECT THE REACTION</h2>
+      <p>Work the thermo table here: calculate ΔG for each pathway and download a PDF notebook
+      page. Answer the mission-memo questions in Canvas.</p>
+      <div class="skills"><span>ΔG = ΔH − TΔS</span><span>lab notebook</span><span>PDF export</span></div>
+      <span class="enter">OPEN NOTEBOOK →</span>
+    </a>
+
+    <a class="card" href="obj2.html">
+      <span class="acttag">OBJECTIVE 2 · LAB DAY</span>
+      <h2>CALORIMETRY RUN</h2>
+      <p>Synthesize Prussian blue in the double-wall calorimeter, log T<sub>initial</sub> and
+      T<sub>final</sub> at the bench, then work the chain down to ΔS<sub>water</sub> and export a
+      PDF notebook page.</p>
+      <div class="skills"><span>calorimetry</span><span>q = mcΔT</span><span>ΔS<sub>water</sub></span><span>PDF export</span></div>
+      <span class="enter">OPEN NOTEBOOK →</span>
+      <span class="fieldnote">Bring this notebook to the bench — it replaces the Synthesis data sheet.</span>
+    </a>
+
+    <a class="card sheet" href="obj3.html">
+      <span class="acttag">OBJECTIVE 3 · CRYSTAL DESK</span>
+      <h2>ARE THE CRYSTALS SMALL ENOUGH?</h2>
+      <p>Spreadsheet notebook for Rodney’s crystal-size sample. Build bins with
+      <code>FREQUENCY</code>, chart them, then compute relative frequency. Carry the values you
+      need into Canvas.</p>
+      <div class="skills"><span>FREQUENCY</span><span>histogram</span><span>relative frequency</span></div>
+      <span class="enter">OPEN NOTEBOOK →</span>
+      <span class="fieldnote">Same spreadsheet skills as Google Sheets / Excel — focused mission UI for the lab work.</span>
+    </a>
+  </nav>
+
+  <div class="warn-note">
+    <b>SPOILER FIREWALL</b>
+    Complete Objective 1 before opening Objective 3 in class sequence. Objective 3 never names
+    which synthesis reaction won — it only analyzes Rodney’s measured crystal batch.
+  </div>
+
+  <h2 class="res-head">Warm-up trainings</h2>
+  <nav class="res-grid" aria-label="Recommended trainings">
+    <a class="res" href="../training-frequency/">
+      <span class="icon" aria-hidden="true">MT</span>
+      <span><b>Interpreting Distributions</b>
+      <small>read peaks &amp; shape before you build one</small></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+    <a class="res" href="../training-relative-frequency/">
+      <span class="icon" aria-hidden="true">MT</span>
+      <span><b>Relative Frequency</b>
+      <small>estimate probability from observations</small></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+  </nav>
+</div>
+
+<footer>ITE FIELD TERMINAL · Mod 4 Act 1 · Objective terminals save separately on this device</footer>
+
+<script>
+"use strict";
+const KEY="ite-mod4-hub-theme";
+let theme=localStorage.getItem(KEY)||"light";
+function apply(){document.documentElement.dataset.theme=theme;}
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  theme=theme==="light"?"dark":"light";localStorage.setItem(KEY,theme);apply();
+});
+apply();
+</script>
+</body>
+</html>

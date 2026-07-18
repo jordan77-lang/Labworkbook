@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITE Lab Notebook — Obj 1: Select the Reaction</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<style>
+  :root{
+    --bg:#eef2f7; --bg-grid:rgba(30,64,175,.05);
+    --surface:#ffffff; --surface-2:#f4f7fb; --edge:#d4dce8;
+    --ink:#152238; --ink-2:#44536b; --ink-3:#7b8aa0;
+    --accent:#0369a1; --accent-dim:rgba(3,105,161,.10);
+    --good:#047857; --warn:#b45309; --bad:#b91c1c;
+    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+    --radius:10px;
+  }
+  [data-theme="dark"]{
+    --bg:#070d1a; --bg-grid:rgba(56,189,248,.045);
+    --surface:#0d1526; --surface-2:#111c33; --edge:#1e2f52;
+    --ink:#e6edf7; --ink-2:#9fb0ca; --ink-3:#64748b;
+    --accent:#38bdf8; --accent-dim:rgba(56,189,248,.14);
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:var(--sans); color:var(--ink); background:var(--bg);
+    background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:32px 32px; line-height:1.55; min-height:100vh;
+  }
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem 1rem;z-index:99}
+  .skip:focus{left:0}
+  header{
+    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;
+    padding:.65rem 1.1rem;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);
+  }
+  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--mono)}
+  .brand .sigil{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:.85rem}
+  .brand b{font-size:.95rem;letter-spacing:.14em}
+  .brand small{display:block;color:var(--ink-2);font-size:.66rem;letter-spacing:.2em}
+  .spacer{flex:1}
+  .agent-field{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-2)}
+  .agent-field input{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.4rem .6rem;font-family:var(--mono);font-size:.85rem;width:11.5rem}
+  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;padding:.45rem .7rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);text-decoration:none}
+  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .progress-wrap{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-family:var(--mono);color:var(--ink-2)}
+  .progress-bar{width:120px;height:8px;background:var(--surface-2);border:1px solid var(--edge);border-radius:99px;overflow:hidden}
+  .progress-bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
+
+  .shell{max-width:1180px;margin:0 auto;padding:1.2rem;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:1.2rem;align-items:start}
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+  .tabs button{background:var(--surface);border:1px solid var(--edge);color:var(--ink-2);padding:.55rem .95rem;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em}
+  .tabs button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+  .panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1.3rem 1.4rem;margin-bottom:1.1rem}
+  .panel[hidden]{display:none}
+  h1{font-size:1.15rem;font-family:var(--mono);letter-spacing:.08em;margin:.1rem 0 .4rem}
+  h2{font-size:.98rem;font-family:var(--mono);letter-spacing:.06em;color:var(--accent);margin:0 0 .55rem}
+  .stamp{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.22em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:.12rem .5rem;margin-bottom:.6rem}
+  .memo p{color:var(--ink-2);font-size:.92rem;margin:.5rem 0}
+  .memo .sig{font-family:var(--mono);color:var(--ink);font-size:.85rem;margin-top:1rem}
+  .stepcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem;margin:1rem 0}
+  .stepcard .steptag{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;color:var(--accent);display:block;margin-bottom:.25rem}
+  .stepcard p.help{color:var(--ink-2);font-size:.86rem;margin:.3rem 0 .8rem}
+  .formula-note{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);background:var(--surface);border:1px dashed var(--edge);border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 .8rem}
+  table.data{width:100%;border-collapse:collapse;font-size:.88rem}
+  table.data caption{text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--ink-2);padding-bottom:.45rem}
+  table.data th,table.data td{border:1px solid var(--edge);padding:.5rem .65rem;text-align:left;vertical-align:middle}
+  table.data thead th{background:var(--surface);font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
+  .cellref{display:inline-block;font-family:var(--mono);font-size:.66rem;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;padding:0 .32rem;margin-left:.45rem}
+  .unit{color:var(--ink-3);font-family:var(--mono);font-size:.78rem}
+  .given{font-family:var(--mono);color:var(--ink-2)}
+  input.cell,select.cell{width:100%;min-width:7rem;background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-family:var(--mono);font-size:.9rem}
+  input.cell:focus,select.cell:focus,.agent-field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input.cell.err{border-color:var(--bad)}
+  .evalchip{display:block;font-family:var(--mono);font-size:.74rem;margin-top:.3rem;color:var(--good)}
+  .evalchip.err{color:var(--bad)}
+  .rxn{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:.7rem .85rem;margin:.45rem 0;line-height:1.45}
+  .rxn b{color:var(--accent);letter-spacing:.08em;font-size:.68rem;display:block;margin-bottom:.25rem}
+  .choices{display:flex;flex-direction:column;gap:.45rem;margin:.6rem 0}
+  .choices label{display:flex;gap:.6rem;align-items:flex-start;background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:.65rem .8rem;cursor:pointer;font-size:.88rem;color:var(--ink-2)}
+  .choices label:has(input:checked){border-color:var(--accent);background:var(--accent-dim);color:var(--ink)}
+  .rail{position:sticky;top:72px}
+  .comms{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
+  .comms header{position:static;display:flex;gap:.5rem;align-items:center;padding:.6rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--edge);backdrop-filter:none}
+  .comms header .dot{width:9px;height:9px;border-radius:50%;background:var(--good)}
+  .comms header b{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;color:var(--ink-2)}
+  .comms .feed{padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem;max-height:46vh;overflow-y:auto}
+  .msg{font-size:.82rem;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;padding:.5rem .7rem;color:var(--ink-2)}
+  .msg b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--accent);margin-bottom:.15rem}
+  .msg.warn{border-left-color:var(--warn)} .msg.warn b{color:var(--warn)}
+  .msg.good{border-left-color:var(--good)} .msg.good b{color:var(--good)}
+  .report-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:.9rem 0}
+  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;font-weight:700;cursor:pointer}
+  [data-theme="dark"] .primary{color:#04121f}
+  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;cursor:pointer}
+  .ghost:hover,.primary:hover{filter:brightness(1.08)}
+  #reportStatus{font-family:var(--mono);font-size:.78rem;color:var(--ink-2)}
+  .stepnav{display:flex;justify-content:space-between;gap:.7rem;margin-top:1.3rem;flex-wrap:wrap}
+  .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.8rem}
+  footer{max-width:1180px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--ink-3);font-size:.72rem;font-family:var(--mono)}
+  @media (max-width:900px){.shell{grid-template-columns:1fr}.rail{position:static;order:-1}.comms .feed{max-height:150px}.compare{grid-template-columns:1fr}}
+  @media (max-width:640px){
+    table.data,table.data tbody,table.data tr,table.data td,table.data th{display:block;width:100%}
+    table.data thead{display:none}
+    table.data tr{border:1px solid var(--edge);border-radius:8px;margin-bottom:.6rem}
+    table.data td[data-label]::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-bottom:.15rem}
+  }
+  @media print{
+    header,.tabs,.rail,.report-actions,footer,.stamp,.stepnav{display:none!important}
+    .panel{display:block!important;border:none;padding:0}
+    .panel[hidden]{display:block!important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to mission content</a>
+
+<header>
+  <div class="brand">
+    <span class="sigil" aria-hidden="true">ITE</span>
+    <span><b>ITE LAB NOTEBOOK</b><small>MOD 4 · ACT 1 · OBJ 1 · REACTION DATA</small></span>
+  </div>
+  <a class="hbtn" href="./">&#9666; MISSION</a>
+  <div class="spacer"></div>
+  <label class="agent-field">Agent
+    <input id="agentName" type="text" placeholder="name / ID" autocomplete="name" aria-label="Agent name">
+  </label>
+  <div class="progress-wrap">
+    <span id="progressText">0 / 5</span>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progressBar"><div></div></div>
+  </div>
+  <button class="hbtn" id="themeBtn">THEME</button>
+  <button class="hbtn" id="resetBtn">RESET</button>
+</header>
+
+<div class="shell">
+<main id="main">
+  <nav class="tabs" role="tablist" aria-label="Mission sections">
+    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">01 · BRIEFING</button>
+    <button role="tab" id="tab-dg" aria-controls="panel-dg" aria-selected="false">02 · ΔG TABLE <span id="dcDg"></span></button>
+  </nav>
+
+  <section class="panel memo" id="panel-brief" role="tabpanel" aria-labelledby="tab-brief">
+    <span class="stamp">LEVEL 2 CLEARANCE // PRELAB ANALYSIS</span>
+    <h1>OBJECTIVE 1 — SELECT THE REACTION</h1>
+    <p>Agent — Tomović is running out of time inside Siyahbalina Prison, and ITE gets one
+    delivery. One dose. The antidote candidate is Prussian blue: its crystal cavities trap Tl⁺,
+    but only <b>small crystals</b> expose enough surface area to trap it fast enough.</p>
+    <p>Three synthesis routes can produce Prussian blue. Before anything touches a bench, you will
+    identify the route with the strongest thermodynamic driving force — the reaction most likely
+    to nucleate many small crystals instead of a few large ones.</p>
+    <div class="formula-note">ΔG = ΔH − TΔS &nbsp;·&nbsp; more negative ΔG → stronger driving force</div>
+    <p>I have compiled ΔH, ΔS, and T for each candidate in Table 1. This terminal is your field
+    notebook — run the ΔG calculations here and download the PDF report for your mission file.
+    Report your findings through the mission memo in Canvas. Scientific evidence is our only
+    leverage.</p>
+    <p class="sig">Rodney — ITE Field Analyst</p>
+    <div class="stepnav">
+      <span></span>
+      <button class="primary" type="button" data-goto="tab-dg">Begin ΔG analysis →</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-dg" role="tabpanel" aria-labelledby="tab-dg" hidden>
+    <h2>Step 1 — Calculate ΔG for each reaction</h2>
+
+    <div class="stepcard">
+      <span class="steptag">WORKED EXAMPLE · PRACTICE REACTION</span>
+      <p class="help">Here is how to work the calculation, using practice data that is <b>not</b> one
+      of the candidate reactions. Suppose a synthesis has ΔH = −100.0 kJ/mol,
+      ΔS = −0.020 kJ/(mol·K), and T = 298 K:</p>
+      <div class="formula-note">
+        ΔG = ΔH − TΔS<br>
+        ΔG = −100.0 − (298 × −0.020)<br>
+        ΔG = −100.0 + 5.96<br>
+        ΔG = −94.0 kJ/mol (rounded to the nearest tenth)
+      </div>
+      <p class="help">You can enter the result either way in the ΔG cell:</p>
+      <div class="formula-note">
+        <b>Option 1 — spreadsheet math:</b> type a formula that starts with <code>=</code>, just
+        like Sheets or Excel — e.g. <code>=-100.0-(298*-0.020)</code> — then press Enter and the
+        calculated value takes its place<br>
+        <b>Option 2 — manual:</b> calculate it yourself and type the answer — e.g. <code>-94.0</code>
+      </div>
+      <p class="help">Work each candidate reaction in Table 1 the same way, using that row's
+      ΔH, ΔS, and T values.</p>
+    </div>
+
+    <div class="stepcard">
+      <span class="steptag">TABLE 1 · THERMODYNAMIC DATA</span>
+      <p class="help">ΔH, ΔS, and T are given. Do the math for ΔG = ΔH − TΔS with the numbers from
+      each row: type a formula that starts with <code>=</code>, or enter your calculated value.
+      When you answer in Canvas, round each ΔG to the nearest tenth.</p>
+      <table class="data">
+        <caption>Table 1. Thermodynamic data for candidate Prussian blue synthesis reactions</caption>
+        <thead>
+          <tr>
+            <th scope="col">Reaction</th>
+            <th scope="col">ΔH (kJ/mol)</th>
+            <th scope="col">ΔS (kJ/mol·K)</th>
+            <th scope="col">T (K)</th>
+            <th scope="col">ΔG (kJ/mol)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">1</th>
+            <td data-label="ΔH"><span class="given">−85.0</span></td>
+            <td data-label="ΔS"><span class="given">−0.050</span></td>
+            <td data-label="T"><span class="given">298.0</span></td>
+            <td data-label="ΔG">
+              <input class="cell" id="DG1" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 1">
+              <span class="evalchip" id="eval_DG1" aria-live="polite"></span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">2</th>
+            <td data-label="ΔH"><span class="given">−62.0</span></td>
+            <td data-label="ΔS"><span class="given">−0.060</span></td>
+            <td data-label="T"><span class="given">298.0</span></td>
+            <td data-label="ΔG">
+              <input class="cell" id="DG2" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 2">
+              <span class="evalchip" id="eval_DG2" aria-live="polite"></span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">3</th>
+            <td data-label="ΔH"><span class="given">−48.0</span></td>
+            <td data-label="ΔS"><span class="given">−0.040</span></td>
+            <td data-label="T"><span class="given">298.0</span></td>
+            <td data-label="ΔG">
+              <input class="cell" id="DG3" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 3">
+              <span class="evalchip" id="eval_DG3" aria-live="polite"></span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" type="button" data-goto="tab-brief">← Briefing</button>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:.35rem">
+        <button class="primary" type="button" id="pdfBtn">Download PDF report</button>
+        <span id="reportStatus"></span>
+      </span>
+    </div>
+  </section>
+</main>
+
+<aside class="rail" aria-label="Analyst channel">
+  <div class="comms">
+    <header><span class="dot" aria-hidden="true"></span><b>RODNEY · LIVE</b></header>
+    <div class="feed" id="commsFeed"></div>
+  </div>
+</aside>
+</div>
+
+<footer>ITE LAB NOTEBOOK · Mod 4 Act 1 · Objective 1 · answers go in Canvas · work saved on this device · key: ite-beetles-obj1-v1</footer>
+
+<script>
+"use strict";
+const STORE_KEY = "ite-beetles-obj1-v1";
+const GIVEN = {
+  DH1:-85.0, DS1:-0.050, T1:298.0,
+  DH2:-62.0, DS2:-0.060, T2:298.0,
+  DH3:-48.0, DS3:-0.040, T3:298.0
+};
+const FORMULA_CELLS = ["DG1","DG2","DG3"];
+let state = { agent:"", theme:"light", tab:"tab-brief", cells:{}, fx:{} };
+try { Object.assign(state, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch(e){}
+if(!state.cells) state.cells = {};
+if(!state.fx) state.fx = {};
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+const $ = id => document.getElementById(id);
+
+function tokenize(src){
+  const toks=[]; let i=0; src=src.replace(/\s+/g,"");
+  while(i<src.length){
+    const c=src[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++;
+      const n=parseFloat(src.slice(i,j)); if(isNaN(n)) throw new Error("bad number"); toks.push({t:"num",v:n}); i=j; }
+    else if(/[A-Za-z]/.test(c)){ let j=i; while(j<src.length && /[A-Za-z0-9]/.test(src[j])) j++;
+      toks.push({t:"ref",v:src.slice(i,j).toUpperCase()}); i=j; }
+    else if("+-*/()".includes(c)){ toks.push({t:c}); i++; }
+    else throw new Error("unexpected “"+c+"”");
+  }
+  return toks;
+}
+function evalFormula(src, getRef){
+  const toks = tokenize(src); let pos=0;
+  const peek = () => toks[pos];
+  function expr(){ let v=term();
+    while(peek() && (peek().t==="+"||peek().t==="-")){ const op=toks[pos++].t, r=term(); v = op==="+" ? v+r : v-r; }
+    return v; }
+  function term(){ let v=factor();
+    while(peek() && (peek().t==="*"||peek().t==="/")){ const op=toks[pos++].t, r=factor();
+      if(op==="/" && r===0) throw new Error("division by zero"); v = op==="*" ? v*r : v/r; }
+    return v; }
+  function factor(){
+    const tk=toks[pos++];
+    if(!tk) throw new Error("incomplete formula");
+    if(tk.t==="num") return tk.v;
+    if(tk.t==="ref"){ const v=getRef(tk.v); if(v==null||isNaN(v)) throw new Error(tk.v+" is empty"); return v; }
+    if(tk.t==="-") return -factor();
+    if(tk.t==="+") return factor();
+    if(tk.t==="("){ const v=expr(); if(!peek()||toks[pos++].t!==")") throw new Error("missing )"); return v; }
+    throw new Error("unexpected token");
+  }
+  const v=expr();
+  if(pos<toks.length) throw new Error("unexpected extra input");
+  if(!isFinite(v)) throw new Error("not a finite number");
+  return v;
+}
+function cellValue(name){
+  const key = String(name).toUpperCase();
+  if(Object.prototype.hasOwnProperty.call(GIVEN, key)) return GIVEN[key];
+  const raw = state.cells[key];
+  if(raw==null || raw==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")) return evalFormula(s.slice(1), cellValue);
+  const n=parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function val(name){ try { return cellValue(name); } catch(e){ return null; } }
+const fmt = (v,d=1) => v==null ? null : Number(v.toFixed(d));
+
+function commitCell(id){
+  const el=$(id);
+  const raw=(el.value||"").trim();
+  if(!raw.startsWith("=")) return;
+  try{
+    const v=evalFormula(raw.slice(1), cellValue);
+    const shown=String(Number(v.toPrecision(6)));
+    state.fx[id]=raw;
+    state.cells[id]=shown;
+    el.value=shown;
+    refreshAll(); save();
+  }catch(e){ /* invalid formula stays in place; the chip shows the error */ }
+}
+
+function initCells(){
+  FORMULA_CELLS.forEach(id=>{
+    const el=$(id);
+    if(state.cells[id]!=null) el.value=state.cells[id];
+    el.addEventListener("input", ()=>{ state.cells[id]=el.value; delete state.fx[id]; refreshAll(); save(); });
+    el.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); commitCell(id); } });
+    el.addEventListener("blur", ()=>commitCell(id));
+  });
+  const agent=$("agentName");
+  agent.value=state.agent||"";
+  agent.addEventListener("input", ()=>{ state.agent=agent.value; save(); });
+}
+
+function refreshFormulaChips(){
+  FORMULA_CELLS.forEach(id=>{
+    const input=$(id), chip=$("eval_"+id);
+    const raw=(state.cells[id]||"").trim();
+    input.classList.remove("err");
+    if(!raw){ chip.textContent=""; chip.className="evalchip"; return; }
+    if(raw.startsWith("=")){
+      try{
+        const v=evalFormula(raw.slice(1), cellValue);
+        chip.textContent="= "+fmt(v,1); chip.className="evalchip";
+      }catch(e){
+        chip.textContent="⚠ "+e.message; chip.className="evalchip err"; input.classList.add("err");
+      }
+    } else if(isNaN(parseFloat(raw))){
+      chip.textContent="⚠ number or formula starting with ="; chip.className="evalchip err"; input.classList.add("err");
+    } else { chip.textContent=""; chip.className="evalchip"; }
+  });
+}
+
+function filledFormulas(){
+  return FORMULA_CELLS.filter(id=>{
+    const raw=(state.cells[id]||"").trim();
+    if(!raw) return false;
+    try{ return raw.startsWith("=") ? evalFormula(raw.slice(1),cellValue)!=null : !isNaN(parseFloat(raw)); }
+    catch(e){ return false; }
+  }).length;
+}
+
+function refreshProgress(){
+  const done = filledFormulas();
+  const total=3;
+  $("progressText").textContent=done+" / "+total;
+  $("progressBar").setAttribute("aria-valuenow",done);
+  $("progressBar").firstElementChild.style.width=(100*done/total)+"%";
+  $("dcDg").textContent=filledFormulas()+"/3";
+}
+
+function refreshNudges(){
+  const feed=$("commsFeed");
+  const g=[val("DG1"),val("DG2"),val("DG3")];
+  let html="";
+  if(filledFormulas()===0){
+    html='<div class="msg"><b>RODNEY</b>Notebook online. Follow the worked example, then work the ΔG table for each candidate reaction and take the values into Canvas.</div>';
+  }
+  g.forEach((v,i)=>{
+    if(v!=null && v>0) html+='<div class="msg warn"><b>RODNEY · CHECK</b>Reaction '+(i+1)+' came out positive for ΔG. Re-check the signs on ΔH and ΔS — both are negative, and T×ΔS should be negative before you subtract it.</div>';
+  });
+  if(g.every(v=>v!=null)){
+    html+='<div class="msg good"><b>RODNEY · NOTE</b>All three ΔG values are logged. The analysis is yours, Agent: compare them and decide which reaction has the strongest thermodynamic driving force. Report your conclusion through the mission memo in Canvas.</div>';
+  }
+  if(!html) html='<div class="msg"><b>RODNEY</b>Looking good. Finish any empty ΔG cells, then export a PDF page if you want a record.</div>';
+  feed.innerHTML=html;
+}
+
+function displayDG(id){
+  const raw=state.cells[id];
+  if(raw==null||String(raw).trim()==="") return null;
+  const s=String(raw).trim();
+  if(s.startsWith("=")){
+    try{ return {v:String(fmt(evalFormula(s.slice(1), cellValue),1)), fx:s}; }
+    catch(e){ return {v:"(error)", fx:s}; }
+  }
+  const n=parseFloat(s);
+  const remembered=state.fx[id]||null;
+  return isNaN(n)?{v:s,fx:remembered}:{v:String(fmt(n,1)),fx:remembered};
+}
+
+async function buildPdf(){
+  const status=$("reportStatus");
+  const lib=window.jspdf && window.jspdf.jsPDF;
+  if(!lib){ status.textContent="PDF library offline — opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  const doc=new lib({unit:"pt",format:"letter"});
+  const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=48;
+  let y=48;
+
+  const txt = (s,x,yy,opts)=>doc.text(String(s),x,yy,opts||{});
+
+  // The 14 standard PDF fonts have no Greek in WinAnsi, but the standard Symbol
+  // font maps "D" to capital Delta. These helpers render "Δ" in strings by
+  // switching to Symbol for just that glyph.
+  function dTxt(s,x,yy,size,font,style){
+    const parts=String(s).split("\u0394");
+    let cx=x;
+    for(let i=0;i<parts.length;i++){
+      if(i>0){
+        doc.setFont("symbol","normal"); doc.setFontSize(size);
+        doc.text("D",cx,yy); cx+=doc.getTextWidth("D");
+      }
+      doc.setFont(font,style); doc.setFontSize(size);
+      if(parts[i]){ doc.text(parts[i],cx,yy); cx+=doc.getTextWidth(parts[i]); }
+    }
+    return cx;
+  }
+  function dWidth(s,size,font,style){
+    const parts=String(s).split("\u0394"); let w=0;
+    doc.setFont("symbol","normal"); doc.setFontSize(size);
+    w+=(parts.length-1)*doc.getTextWidth("D");
+    doc.setFont(font,style); doc.setFontSize(size);
+    parts.forEach(p=>{ if(p) w+=doc.getTextWidth(p); });
+    return w;
+  }
+  function dWrap(s,x,yy,maxW,size,font,style,lineH){
+    const words=String(s).split(" ");
+    const lines=[]; let line="";
+    words.forEach(wd=>{
+      const test=line?line+" "+wd:wd;
+      if(dWidth(test,size,font,style)>maxW && line){ lines.push(line); line=wd; }
+      else line=test;
+    });
+    if(line) lines.push(line);
+    lines.forEach(l=>{ dTxt(l,x,yy,size,font,style); yy+=lineH; });
+    return yy;
+  }
+
+  // Header band
+  doc.setFillColor(15,34,56);
+  doc.rect(0,0,W,78,"F");
+  doc.setTextColor(255,255,255);
+  doc.setFont("helvetica","bold"); doc.setFontSize(14);
+  txt("ITE LAB NOTEBOOK",M,28);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9);
+  txt("Module 4  |  Act 1: Meet the Beetles  |  Objective 1",M,44);
+  txt("Select the Prussian blue reaction most likely to form small crystals",M,58);
+  doc.setFontSize(8);
+  txt("Agent: "+(state.agent||"(unnamed)"),W-M,28,{align:"right"});
+  txt("Exported: "+new Date().toLocaleString(),W-M,42,{align:"right"});
+  y=96;
+  doc.setTextColor(0,0,0);
+
+  // Purpose
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Purpose",M,y); y+=14;
+  y=dWrap(
+    "Compare three candidate Prussian blue synthesis reactions using Gibbs free energy, \u0394G = \u0394H - T\u0394S. "+
+    "A more negative \u0394G indicates a stronger thermodynamic driving force for crystal formation. "+
+    "Values below are recorded from the digital lab notebook. Graded answers are submitted in Canvas.",
+    M, y, W-2*M, 9, "helvetica", "normal", 12);
+  y+=8;
+
+  // Reactions
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Candidate reactions",M,y); y+=14;
+  doc.setFont("courier","normal"); doc.setFontSize(7.5);
+  const rxns=[
+    "Rxn 1:  3 FeSO4.7H2O (aq) + 2 K3[Fe(CN)6] (aq)  ->  Fe3[Fe(CN)6]2 (s) + 3 K2SO4 (aq) + 7 H2O (l)",
+    "Rxn 2:  4 FeCl3 (aq) + 3 K4[Fe(CN)6].3H2O (aq)  ->  Fe4[Fe(CN)6]3 (s) + 12 KCl (aq) + 9 H2O (l)",
+    "Rxn 3:  4 Fe(NO3)3 (aq) + 3 K4[Fe(CN)6] (aq)  ->  Fe4[Fe(CN)6]3 (s) + 12 KNO3 (aq)"
+  ];
+  rxns.forEach(r=>{ txt(r,M,y); y+=11; });
+  y+=10;
+
+  // Table 1
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Table 1. Thermodynamic data for candidate Prussian blue synthesis reactions",M,y); y+=8;
+
+  const colX=[M, M+70, M+180, M+310, M+400];
+  const headers=["Rxn","\u0394H (kJ/mol)","\u0394S (kJ/mol\u00B7K)","T (K)","\u0394G (kJ/mol)"];
+  const given=[
+    {rxn:"1", dH:"-85.0", dS:"-0.050", T:"298", id:"DG1"},
+    {rxn:"2", dH:"-62.0", dS:"-0.060", T:"298", id:"DG2"},
+    {rxn:"3", dH:"-48.0", dS:"-0.040", T:"298", id:"DG3"}
+  ];
+
+  const rowH=18;
+  const tableTop=y+6;
+  const tableW=W-2*M;
+  // header row background
+  doc.setFillColor(230,236,242);
+  doc.rect(M, tableTop, tableW, rowH, "F");
+  doc.setDrawColor(120); doc.setLineWidth(0.6);
+  doc.rect(M, tableTop, tableW, rowH*(1+given.length), "S");
+
+  doc.setTextColor(40,50,60);
+  headers.forEach((h,i)=>dTxt(h, colX[i]+4, tableTop+12, 8, "helvetica", "bold"));
+  y=tableTop+rowH;
+
+  given.forEach((row,ri)=>{
+    if(ri%2===1){ doc.setFillColor(245,248,251); doc.rect(M,y,tableW,rowH,"F"); }
+    doc.setDrawColor(180); doc.line(M,y,M+tableW,y);
+    const d=displayDG(row.id);
+    const dgVal=d ? d.v : "--";
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(0,0,0);
+    txt(row.rxn, colX[0]+4, y+12);
+    txt(row.dH, colX[1]+4, y+12);
+    txt(row.dS, colX[2]+4, y+12);
+    txt(row.T,  colX[3]+4, y+12);
+    doc.setFont("helvetica","bold");
+    txt(dgVal, colX[4]+4, y+12);
+    y+=rowH;
+  });
+
+  // Vertical column rules
+  doc.setDrawColor(180); doc.setLineWidth(0.4);
+  colX.slice(1).forEach(x=>{ doc.line(x, tableTop, x, tableTop+rowH*(1+given.length)); });
+  y+=18;
+
+  // Note from calculated values
+  const gvals=[val("DG1"),val("DG2"),val("DG3")];
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(0,0,0);
+  txt("Notebook note",M,y); y+=14;
+  let note;
+  if(gvals.every(v=>v!=null)){
+    note="All three \u0394G values are recorded in Table 1. Compare them to determine which reaction "+
+      "has the strongest thermodynamic driving force for forming small Prussian blue crystals, and "+
+      "report your analysis through the mission-memo questions in Canvas.";
+  } else {
+    note="One or more \u0394G values were not recorded in the notebook at the time of this export. "+
+      "Complete Table 1 before answering the mission-memo questions in Canvas.";
+  }
+  y=dWrap(note, M, y, W-2*M, 9, "helvetica", "normal", 12);
+  y+=14;
+
+  // Equation reminder box
+  doc.setDrawColor(15,34,56); doc.setFillColor(245,248,251);
+  doc.roundedRect(M, y, W-2*M, 36, 3, 3, "FD");
+  doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(15,34,56);
+  txt("Working equation", M+10, y+14);
+  dTxt("\u0394G = \u0394H - T\u0394S     (report \u0394G to the nearest tenth when answering in Canvas)", M+10, y+28, 10, "courier", "normal");
+  y+=52;
+
+  // Footer
+  doc.setDrawColor(180); doc.line(M, H-42, W-M, H-42);
+  doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(100);
+  txt("Generated by ITE Lab Notebook  |  digital spreadsheet replacement for Reaction data  |  answers graded in Canvas", M, H-28);
+  txt("Page 1 of 1", W-M, H-28, {align:"right"});
+
+  const agent=(state.agent||"agent").replace(/[^A-Za-z0-9_-]+/g,"_");
+  doc.save("ITE_Beetles_Obj1_Notebook_"+agent+".pdf");
+  status.textContent="Notebook PDF downloaded. Answer the mission-memo questions in Canvas.";
+}
+
+function refreshAll(){
+  refreshFormulaChips();
+  refreshProgress();
+  refreshNudges();
+}
+
+function initTabs(){
+  const tabs=[...document.querySelectorAll('[role="tab"]')];
+  function select(id, scroll){
+    tabs.forEach(t=>{
+      const on=t.id===id;
+      t.setAttribute("aria-selected",on);
+      $(t.getAttribute("aria-controls")).hidden=!on;
+    });
+    state.tab=id; save();
+    if(scroll){ window.scrollTo(0,0); $(id).focus({preventScroll:true}); }
+  }
+  tabs.forEach(t=>t.addEventListener("click",()=>select(t.id)));
+  document.querySelectorAll("[data-goto]").forEach(btn=>
+    btn.addEventListener("click",()=>select(btn.dataset.goto,true)));
+  select(state.tab && $(state.tab) ? state.tab : "tab-brief");
+}
+function initTheme(){
+  const btn=$("themeBtn");
+  function apply(){ document.documentElement.dataset.theme=state.theme==="dark"?"dark":""; btn.setAttribute("aria-pressed",state.theme!=="dark"); }
+  btn.addEventListener("click",()=>{ state.theme=state.theme==="light"?"dark":"light"; save(); apply(); });
+  apply();
+}
+$("resetBtn").addEventListener("click",()=>{
+  if(confirm("Clear Objective 1 data on this device?")){ localStorage.removeItem(STORE_KEY); location.reload(); }
+});
+$("pdfBtn").addEventListener("click",buildPdf);
+
+initCells();
+initTabs();
+initTheme();
+refreshAll();
+</script>
+</body>
+</html>

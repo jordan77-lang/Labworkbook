@@ -5,9 +5,11 @@
 
 document.addEventListener('DOMContentLoaded', function() {
     // Track training progress
-    const currentPage = window.location.pathname.split('/').pop();
+    let currentPage = window.location.pathname.split('/').filter(Boolean).pop() || 'index.html';
+    if (!currentPage.endsWith('.html')) {
+        currentPage = currentPage === 'training-relative-frequency' ? 'index.html' : (currentPage + '.html');
+    }
     const progressMap = {
-        '': 0,
         'index.html': 0,
         'intro.html': 0,
         'step1.html': 30,
