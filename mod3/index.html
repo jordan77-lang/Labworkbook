@@ -58,13 +58,6 @@
   .ref-table tbody td.missing{color:var(--ink-3)}
   .ref-table .q-yes{color:var(--good)}
   .ref-table .q-no{color:var(--ink-3)}
-  .ref-table tbody tr[data-stream="in"]{opacity:0;animation:lab-in .35s ease-out forwards}
-  @keyframes lab-in{
-    0%{opacity:0;transform:translateX(-6px);background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
-    60%{opacity:1;transform:translateX(0);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
-    100%{opacity:1;transform:translateX(0);background:transparent}
-  }
-  @media (prefers-reduced-motion:reduce){ .ref-table tbody tr[data-stream="in"]{opacity:1;animation:none} }
 
   /* histogram chart */
   .charts{display:grid;grid-template-columns:1fr;gap:1rem;margin:.8rem 0 .4rem}
@@ -349,7 +342,7 @@ const BLANK_STATE = () => ({
   carried:{ R12:null, R11:null, R21:null },
   /* Entry and whether Lab 1 qualified when the student last confirmed it. */
   entered:{ R12:{ pct:"", qualifies:null }, R11:{ pct:"", qualifies:null }, R21:{ pct:"", qualifies:null } },
-  /* cohortStreamed flips true after the "other ITE labs" rows have animated in;
+  /* cohortStreamed flips true after the other ITE labs' rows have appeared;
      on return visits, the full Table 2 renders immediately with no replay. */
   cohortStreamed:false
 });
@@ -555,10 +548,7 @@ function allTeamsFor(ratio){
   }
   return out;
 }
-/* Row 0 (your lab) depends on live state and is repainted on every refresh;
-   rows 1–29 never change their content, so once they have begun streaming
-   in we don't blow them away on subsequent refreshes — otherwise the CSS
-   stagger animation restarts on every keystroke. */
+/* Keep already-revealed reference rows in place while the learner's row updates. */
 let __refStreamingStarted = false;
 /* Source records arrive in this order. Table 2 numbers labs as they check in. */
 const REFERENCE_LAB_SOURCE_ORDER = [
@@ -566,19 +556,7 @@ const REFERENCE_LAB_SOURCE_ORDER = [
   2, 28, 4, 21, 25, 11, 8, 30, 16, 3,
   19, 27, 13, 10, 24, 14, 22, 9, 18
 ];
-/* Arrival times in table order. A line represents one burst, or a lone lab
-   checking in between bursts. The last row still signals completion. */
-const REFERENCE_LAB_ARRIVAL_MS = [
-  0, 65, 155,
-  620,
-  895, 925, 985, 1085, 1130,
-  1660, 1725,
-  2030, 2055, 2135, 2175, 2270, 2340,
-  2790,
-  2990, 3025, 3110, 3150, 3205, 3295,
-  3735, 3810,
-  3975, 4020, 4090
-];
+const REFERENCE_LAB_INTERVAL_MS = 900;
 function renderLab1Row(){
   const tb = $("refTableBody"); if(!tb) return;
   const existing = tb.querySelector("tr.you") || tb.firstElementChild;
@@ -614,14 +592,12 @@ function renderLab1Row(){
 }
 function renderRefTable(){
   const tb = $("refTableBody"); if(!tb) return;
-  /* If streaming has already started this session but hasn't finished, only
-     touch Lab 1's row — leave the in-flight other-lab rows alone. */
   if(__refStreamingStarted && !state.cohortStreamed){
     renderLab1Row();
     return;
   }
-  const streaming = !state.cohortStreamed;
-  if(streaming) __refStreamingStarted = true;
+  if(!state.cohortStreamed && state.tab!=="tab-compare") return;
+  const streaming = !state.cohortStreamed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rows = [];
   for(let i=0;i<COHORT_SIZE;i++){
     const sourceIndex = i===0 ? 0 : REFERENCE_LAB_SOURCE_ORDER[i-1]-1;
@@ -634,14 +610,9 @@ function renderRefTable(){
     const label = tr.you
       ? (anyMissing ? "Lab 1 (your lab — not added)" : tr.label)
       : "Lab "+(i+1);
-    /* Other-lab rows (i>=1) stream in on the first visit to this tab so the
-       student watches the global ITE cohort's data arrive. Your-lab row and
-       repeat visits render instantly. */
-    const stream = streaming && i>=1
-      ? ' data-stream="in" style="animation-delay:'+REFERENCE_LAB_ARRIVAL_MS[i-1]+'ms"'
-      : '';
+    const waiting = streaming && i>=1 ? ' hidden' : '';
     rows.push(
-      '<tr class="'+(tr.you?"you":"")+'"'+stream+'>'+
+      '<tr class="'+(tr.you?"you":"")+'"'+waiting+'>'+
         '<th scope="row">'+label+'</th>'+
         RATIOS.map(r=>{
           const v = tr.cells[r];
@@ -662,22 +633,27 @@ function renderRefTable(){
     );
   }
   tb.innerHTML = rows.join("");
-  if(streaming){
-    /* Rows inside a hidden panel don't animate, so the stream plays the first
-       time the student opens this step. When the last row lands, mark the
-       cohort complete and refresh so Rodney's "add your data" nudge appears
-       and ADD TO TABLE 2 unlocks. */
-    const finish = ()=>{
-      if(state.cohortStreamed) return;
-      state.cohortStreamed = true;
-      save();
-      refreshAll();
-    };
-    const last = tb.querySelector('tr[data-stream="in"]:last-child');
-    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(last && !reduced) last.addEventListener("animationend", finish, {once:true});
-    else finish();
+  if(state.cohortStreamed) return;
+  const finish = ()=>{
+    state.cohortStreamed = true;
+    save();
+    refreshCarryOver();
+    refreshComms();
+  };
+  if(!streaming){
+    finish();
+    return;
   }
+  __refStreamingStarted = true;
+  const pendingRows = [...tb.querySelectorAll('tr[hidden]')];
+  pendingRows.shift().hidden = false;
+  const arrivals = setInterval(()=>{
+    pendingRows.shift().hidden = false;
+    if(!pendingRows.length){
+      clearInterval(arrivals);
+      finish();
+    }
+  }, REFERENCE_LAB_INTERVAL_MS);
 }
 
 /* ═════════ histograms (half-meter bins, [lo, hi) convention) ═════════ */
@@ -1060,16 +1036,13 @@ function refreshComms(){
   }
 
   const rendered = msgs.length ? msgs : [{tone:"", t:"Record your observations when you’re ready."}];
-  renderComms(feed, rendered);
+  renderComms(feed, rendered, tab==="tab-compare");
 }
 
-/* Paints Rodney's messages in sequence with a short typing indicator between
-   each, so they feel like real-time chat. If the set of messages hasn't
-   changed since the last call (e.g. the user is typing a trial on the same
-   tab), render them all immediately — don't re-animate what's already there. */
+/* Use the length of each Compare message to give students time to read it. */
 let __commsLastKey = null;
 let __commsTimers = [];
-function renderComms(feed, msgs){
+function renderComms(feed, msgs, slowPace){
   const key = msgs.map(m=>(m.tone||"")+"|"+m.t).join("||");
   if(key === __commsLastKey) return;
   __commsLastKey = key;
@@ -1082,15 +1055,19 @@ function renderComms(feed, msgs){
     '</div>'
   );
   const scrollToBottom = ()=>{ feed.scrollTop = feed.scrollHeight; };
-  const typingDelay = 1400;   // how long the dots show before the bubble
-  const settleDelay = 900;    // pause between the previous bubble and the next typing
+  const typingDelay = slowPace ? 650 : 1400;
+  const readingDelay = message=>{
+    if(!slowPace) return 900;
+    const words = message.t.replace(/<[^>]+>/g, "").trim().split(/\s+/).length;
+    return Math.max(4000, words*290);
+  };
   let t = 0;
   msgs.forEach((m, i)=>{
     if(i===0){
       // First message appears immediately — no typing indicator.
       feed.insertAdjacentHTML("beforeend", chatBubble(m.t, m.tone));
       scrollToBottom();
-      t = settleDelay;
+      t = readingDelay(m);
       return;
     }
     __commsTimers.push(setTimeout(()=>{
@@ -1103,7 +1080,7 @@ function renderComms(feed, msgs){
       feed.insertAdjacentHTML("beforeend", chatBubble(m.t, m.tone));
       scrollToBottom();
     }, t));
-    t += settleDelay;
+    t += readingDelay(m);
   });
 }
 
@@ -1444,6 +1421,7 @@ function initTabs(){
     ? state.tab : [...TAB_ORDER].reverse().find(tabUnlocked);
   initNotebookTabs(boot, { canSelect:tabUnlocked, onSelect(id){
     state.tab=id; save();
+    if(id==="tab-compare") renderRefTable();
     if(id==="tab-report") refreshSummary();
     refreshGating();
     refreshComms();
