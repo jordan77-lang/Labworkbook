@@ -139,17 +139,6 @@
   .report-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.8rem}
   .report-table th,.report-table td{border:1px solid var(--edge);padding:.4rem .55rem;text-align:left;font-family:var(--mono)}
   .report-table thead th{background:var(--surface-2);font-size:.72rem;letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase}
-  @media print{
-    body{background:#fff;color:#000}
-    header,.tabs,.rail,.report-actions,footer,.stamp,.stepnav,.reveal,.transfer-row{display:none!important}
-    .panel{display:block!important;border:none;padding:0;margin-bottom:1rem}
-    .panel[hidden]{display:block!important}
-    .stepcard{border:1px solid #999;background:#fff;break-inside:avoid}
-    .trial-table th,.trial-table td,.ref-table th,.ref-table td,.report-table th,.report-table td,.freq-table th,.freq-table td{border:1px solid #333;color:#000}
-    .ratio-col,.chartbox,.pct,.sumcard{border:1px solid #999}
-    .chartbox{background:#fff;break-inside:avoid;--ink:#152238;--ink-2:#44536b;--edge:#d4dce8;--chart-qualifying:#1f6f5f;--chart-qualifying-bg:#eef6f2;--chart-under:#8798ab;--chart-axis:#78889b}
-    .ref-wrap details[open]>summary{color:#000}
-  }
 </style>
 </head>
 <body>
@@ -203,7 +192,7 @@
     <p class="help">Record each flight to the <b>nearest 0.1 m</b> at the point where the rocket
     first contacts the floor. Each column's lab average updates as you type.</p>
     <p class="help" style="font-size:.78rem;color:var(--ink-3);margin-top:-.2rem">
-      Your entries autosave to this browser only — a different device or a cleared browser will not see them.
+      Your entries autosave in this browser.
     </p>
 
     <div class="ratio-grid" id="trialGrid"><!-- JS --></div>
@@ -227,7 +216,6 @@
       <div class="carryover" id="carryOver"></div>
       <div class="transfer-row">
         <button class="primary" id="transferBtn" type="button">Add to Table 2</button>
-        <button class="ghost" id="transferClear" type="button">Remove</button>
         <span id="transferStatus" role="status" style="font-family:var(--mono);font-size:.78rem;color:var(--ink-2)"></span>
       </div>
     </div>
@@ -262,8 +250,8 @@
     a <b>relative frequency</b>.</p>
     <ol class="help" style="margin:.4rem 0 .6rem 1.1rem;padding:0">
       <li>For each ratio, add the lab counts in the bars to the right of the 3.5 m line. In <b>Show data table</b>, use the distance bins starting at 3.5 m. In Table 2 on the Compare tab, count the check marks for that ratio.</li>
-      <li>Calculate <span style="font-family:var(--mono)">relative frequency (%) = (qualifying labs ÷ 30) × 100</span>. For a worked example, open the <a href="../training-relative-frequency/" data-popup="1" target="_blank" rel="noopener">relative frequency training (opens in a new window)</a>.</li>
-      <li>Enter the result in the box under that figure. A plain number works, or a spreadsheet-style formula starting with <b>=</b> — press <b>Enter</b> to evaluate.</li>
+      <li>Calculate <span style="font-family:var(--mono)">relative frequency (%) = (qualifying labs ÷ 30) × 100</span>.</li>
+      <li>Enter the result in the box under that figure. A plain number works, or a spreadsheet-style formula starting with <b>=</b>.</li>
     </ol>
 
     <div class="charts" id="chartsWrap"></div>
@@ -292,11 +280,8 @@
       <tbody id="reportTableBody"></tbody>
     </table>
 
-    <div class="charts" id="reportFigures"></div>
-
     <div class="report-actions">
       <button class="primary" id="pdfBtn" type="button">Download PDF</button>
-      <button class="ghost" type="button" id="printBtn">Print view</button>
       <span id="reportStatus" role="status"></span>
     </div>
 
@@ -321,8 +306,6 @@
   </div>
 </aside>
 </div>
-
-<footer class="lab-footer">Your work is saved in this browser. Use your evidence to answer the graded questions in Canvas.</footer>
 
 <script src="../lab-notebook.js"></script>
 <script>
@@ -523,8 +506,6 @@ function refreshCarryOver(){
   btn.title = !allHaveMeans ? "Log all three averages first."
             : !state.cohortStreamed ? "The other ITE labs' data is still arriving."
             : "Add your three averages to Table 2 as Lab 1.";
-  const clearBtn = $("transferClear");
-  clearBtn.disabled = !state.addedToCohort;
   /* status line below the button — only shown for the non-obvious states */
   const statusEl = $("transferStatus");
   if(statusEl){
@@ -540,13 +521,6 @@ function doTransfer(){
     state.carried[key] = ratioStats(key).meanTenths;
   });
   save(); refreshAll();
-}
-function clearTransfer(){
-  if(!confirm("Remove your lab averages from Table 2? Your trials and percentages will be kept.")) return;
-  state.addedToCohort = false;
-  Object.values(RATIO_KEYS).forEach(key=>{ state.carried[key] = null; });
-  save(); refreshAll();
-  $("transferStatus").textContent = "Lab averages removed from Table 2.";
 }
 
 /* ═════════ Table 2 (30 × 3) ═════════ */
@@ -784,20 +758,6 @@ function histogramSvg(ratio, figNum){
       '<text x="'+((left+right)/2)+'" y="310" text-anchor="middle">Lab-average flight distance (m)</text>'+
     '</g></svg>';
 }
-function renderReportFigures(){
-  const host = $("reportFigures"); if(!host) return;
-  host.innerHTML = RATIOS.map((ratio, idx)=>{
-    const svg = histogramSvg(ratio, idx+1);
-    if(!svg) return "";
-    return (
-      '<div class="chartbox">'+
-        '<h3>Figure '+(idx+1)+' · H₂:O₂ = '+ratio+'</h3>'+
-        svg+
-        '<p class="caption" style="margin:.4rem 0 0">Your relative frequency: '+reportPctText(RATIO_KEYS[ratio])+'</p>'+
-      '</div>'
-    );
-  }).join("");
-}
 function renderChartsAndFreqTables(){
   const host = $("chartsWrap"); if(!host) return;
   const labelsAll = BIN_LABEL.concat([OVERFLOW_LABEL]);
@@ -973,7 +933,7 @@ function refreshPctChecks(){
     chk.className = parsed.error ? "check err" : needsReview ? "check review" : "check";
     const message = parsed.error || (needsReview
       ? "The qualifying lab count changed. Recount the labs, then confirm your percentage."
-      : parsed.isFormula ? "= "+parsed.value.toFixed(1)+"% (press Enter to keep this value)" : "");
+      : parsed.isFormula ? "= "+parsed.value.toFixed(1)+"%" : "");
     if(chk.textContent!==message) chk.textContent = message;
   });
 }
@@ -1022,12 +982,12 @@ function refreshComms(){
   if(tab==="tab-brief"){
     msgs.push({tone:"", t:"We’re looking for the ratio that gives the most reliable thrust. A single long flight tells us less than how often labs meet the cutoff."});
     msgs.push({tone:"", t:"We will test three ratios, measure how far each rocket travels, and then pool our averages with 29 other ITE labs."});
-    msgs.push({tone:"", t:"Open <b>Measure</b> to start logging flight distances."});
+    msgs.push({tone:"", t:"Click <b>Start measuring</b> to open the trial log and record your flight distances."});
   }
 
   else if(tab==="tab-measure"){
     if(!haveAny){
-      msgs.push({tone:"", t:"Record each flight to the nearest tenth of a meter at the point where the rocket first touches the floor. For example, a rocket that lands at 156 cm should be entered as 1.6 m."});
+      msgs.push({tone:"", t:"Record each flight to the nearest tenth of a meter at the point where the rocket first touches the floor."});
       msgs.push({tone:"", t:"If a launch went sideways or you could not read the landing point, enter <b>x</b> for that trial. Leaving a cell blank is also fine — it just means that trial was not run."});
     } else {
       /* trials in progress — show only the per-ratio warnings that apply */
@@ -1044,7 +1004,7 @@ function refreshComms(){
         if(st.count>=3){
           const m = st.meanTenths/10;
           if(m>8){
-            msgs.push({tone:"warn", t:"Your average flight distance for <b>"+r+"</b> is coming in at "+m.toFixed(1)+" m. That is farther than any pipette rocket I have ever seen fly. Could the measurements have been recorded in centimeters by mistake? A reading of 156 cm should be entered as 1.6 m."});
+            msgs.push({tone:"warn", t:"Your average flight distance for <b>"+r+"</b> is coming in at "+m.toFixed(1)+" m. That is farther than any pipette rocket I have ever seen fly. Check that your measurements are in meters."});
           }
         }
       });
@@ -1052,8 +1012,8 @@ function refreshComms(){
       const missing = RATIOS.filter(r=>ratioStats(RATIO_KEYS[r]).count===0);
       if(missing.length){
         msgs.push({tone:"", t:"So far you have averages for the ratios you have measured. We still need at least one valid flight for <b>"+missing.join(", ")+"</b> before we can move on."});
-      } else if(!msgs.length){
-        msgs.push({tone:"good", t:"Each ratio now has a lab average. Finish logging your trials, then open <b>Compare</b> to pool your results with the other labs."});
+      } else {
+        msgs.push({tone:"good", t:"Each ratio now has a lab average. Finish logging your trials, then click <b>Continue to compare</b> to pool your results with the other ITE labs."});
       }
     }
   }
@@ -1071,7 +1031,7 @@ function refreshComms(){
       msgs.push({tone:"", t:"Choose <b>Add to Table 2</b> to include our three averages as Lab 1."});
     } else {
       msgs.push({tone:"good", t:"Table 2 now holds our lab and 29 others. Notice which ratio has more labs clearing 3.5 m — that is the pattern we will quantify on the next step."});
-      msgs.push({tone:"", t:"Open <b>Relative frequency</b> to compare how often each ratio meets the cutoff."});
+      msgs.push({tone:"", t:"Click <b>Continue to relative frequency</b> to estimate how often each ratio meets the 3.5 m cutoff."});
     }
   }
 
@@ -1079,7 +1039,8 @@ function refreshComms(){
     if(!transferredAll){
       msgs.push({tone:"warn", t:"The figures on this step draw from Table 2. Please return to Step 4 (Compare) and add our lab averages before we estimate the relative frequencies."});
     } else {
-      msgs.push({tone:"", t:"Each figure shows how many labs' averages fell into each half-meter range. Bars to the right of the 3.5 m line met the escape criterion — count those labs, divide the count by 30, and multiply by 100. For example, 13 labs out of 30 would give (13 ÷ 30) × 100 = 43.3%. Enter your result in that figure's entry box — a formula such as <b>=13/30*100</b> works too."});
+      msgs.push({tone:"", t:"For each figure, count the labs that met the 3.5 m cutoff. Divide that count by 30 and multiply by 100, then enter your result below the figure."});
+      msgs.push({tone:"", t:"For help with this calculation, open the <a href=\"../training-relative-frequency/\" data-popup=\"1\" target=\"_blank\" rel=\"noopener\">relative frequency training (opens in a new window)</a>."});
       const reviewRatios = RATIOS.filter(r=>pctNeedsReview(RATIO_KEYS[r]));
       if(reviewRatios.length){
         msgs.push({tone:"warn", t:"The qualifying lab count changed for <b>"+reviewRatios.join(", ")+"</b>. Recount the labs and confirm the affected percentages."});
@@ -1095,7 +1056,7 @@ function refreshComms(){
   else if(tab==="tab-report"){
     msgs.push({tone:"good", t:"This page gathers everything you recorded: each ratio's lab average, the cohort size, and your relative frequency. Use it when you answer Questions 1–4 in Canvas."});
     msgs.push({tone:"", t:"When you choose a ratio, your justification is the three relative frequencies — the ratio most likely to clear 3.5 m is the one we recommend to Major Kelvin."});
-    msgs.push({tone:"", t:"Choose <b>Download PDF</b> to save a copy of your evidence. Attach it to your Canvas submission if required."});
+    msgs.push({tone:"", t:"Choose <b>Download PDF</b> to save your evidence with all three histograms. Attach it to your Canvas submission if required."});
   }
 
   const rendered = msgs.length ? msgs : [{tone:"", t:"Record your observations when you’re ready."}];
@@ -1191,10 +1152,6 @@ function refreshSummary(){
     }).join("");
   }
 }
-function refreshReport(){
-  refreshSummary();
-  renderReportFigures();
-}
 
 /* ═════════ top-level refresh ═════════ */
 function refreshAll(){
@@ -1206,7 +1163,7 @@ function refreshAll(){
   refreshPctChecks();
   refreshProgress();
   refreshComms();
-  refreshReport();
+  refreshSummary();
   refreshGating();
 }
 
@@ -1250,7 +1207,7 @@ function chartPngForPdf(svgSrc){
 async function buildPdf(){
   const status = $("reportStatus");
   const lib = window.jspdf && window.jspdf.jsPDF;
-  if(!lib){ status.textContent = "PDF export is unavailable. Opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  if(!lib){ status.textContent = "The PDF tool didn’t load. Reload the page and try again."; return; }
   const chartImgs = {};
   for(const [idx, r] of RATIOS.entries()){
     chartImgs[r] = await chartPngForPdf(histogramSvg(r, idx+1));
@@ -1487,7 +1444,7 @@ function initTabs(){
     ? state.tab : [...TAB_ORDER].reverse().find(tabUnlocked);
   initNotebookTabs(boot, { canSelect:tabUnlocked, onSelect(id){
     state.tab=id; save();
-    if(id==="tab-report") refreshReport();
+    if(id==="tab-report") refreshSummary();
     refreshGating();
     refreshComms();
   } });
@@ -1510,9 +1467,7 @@ $("resetBtn").addEventListener("click", ()=>{
   }
 });
 $("transferBtn").addEventListener("click", doTransfer);
-$("transferClear").addEventListener("click", clearTransfer);
 $("pdfBtn").addEventListener("click", buildPdf);
-$("printBtn").addEventListener("click", ()=>window.print());
 
 document.addEventListener("click", (e)=>{
   const a = e.target.closest("a[data-popup]");
