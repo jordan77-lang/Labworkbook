@@ -1,6 +1,10 @@
 # Instructor source materials — DO NOT PUBLISH (contain answer keys)
 *.pdf
 *.xlsx
+*.docx
+
+# Instructor source folders — authoring prompts, workbooks, published memos
+Mod 3 Act 2/
 
 # Editor/system files
 .vscode/

@@ -5,75 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ITE Lab Notebook — Obj 1: Select the Reaction</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<link rel="stylesheet" href="../lab-notebook.css">
 <style>
-  :root{
-    --bg:#eef2f7; --bg-grid:rgba(30,64,175,.05);
-    --surface:#ffffff; --surface-2:#f4f7fb; --edge:#d4dce8;
-    --ink:#152238; --ink-2:#44536b; --ink-3:#7b8aa0;
-    --accent:#0369a1; --accent-dim:rgba(3,105,161,.10);
-    --good:#047857; --warn:#b45309; --bad:#b91c1c;
-    --mono:"Cascadia Code","Consolas","SF Mono",ui-monospace,monospace;
-    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
-    --radius:10px;
-  }
-  [data-theme="dark"]{
-    --bg:#070d1a; --bg-grid:rgba(56,189,248,.045);
-    --surface:#0d1526; --surface-2:#111c33; --edge:#1e2f52;
-    --ink:#e6edf7; --ink-2:#9fb0ca; --ink-3:#64748b;
-    --accent:#38bdf8; --accent-dim:rgba(56,189,248,.14);
-    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; font-family:var(--sans); color:var(--ink); background:var(--bg);
-    background-image:linear-gradient(var(--bg-grid) 1px,transparent 1px),
-                     linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
-    background-size:32px 32px; line-height:1.55; min-height:100vh;
-  }
-  a{color:var(--accent)}
-  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem 1rem;z-index:99}
-  .skip:focus{left:0}
-  header{
-    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;
-    padding:.65rem 1.1rem;background:color-mix(in srgb,var(--surface) 88%,transparent);
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--edge);
-  }
-  .brand{display:flex;align-items:center;gap:.6rem;font-family:var(--mono)}
-  .brand .sigil{width:34px;height:34px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:.85rem}
-  .brand b{font-size:.95rem;letter-spacing:.14em}
-  .brand small{display:block;color:var(--ink-2);font-size:.66rem;letter-spacing:.2em}
-  .spacer{flex:1}
-  .agent-field{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-2)}
-  .agent-field input{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.4rem .6rem;font-family:var(--mono);font-size:.85rem;width:11.5rem}
-  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;padding:.45rem .7rem;font-size:.78rem;cursor:pointer;font-family:var(--mono);text-decoration:none}
-  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
-  .progress-wrap{display:flex;align-items:center;gap:.5rem;font-size:.72rem;font-family:var(--mono);color:var(--ink-2)}
-  .progress-bar{width:120px;height:8px;background:var(--surface-2);border:1px solid var(--edge);border-radius:99px;overflow:hidden}
-  .progress-bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
-
-  .shell{max-width:1180px;margin:0 auto;padding:1.2rem;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:1.2rem;align-items:start}
-  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
-  .tabs button{background:var(--surface);border:1px solid var(--edge);color:var(--ink-2);padding:.55rem .95rem;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em}
-  .tabs button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
-  .panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1.3rem 1.4rem;margin-bottom:1.1rem}
-  .panel[hidden]{display:none}
-  h1{font-size:1.15rem;font-family:var(--mono);letter-spacing:.08em;margin:.1rem 0 .4rem}
-  h2{font-size:.98rem;font-family:var(--mono);letter-spacing:.06em;color:var(--accent);margin:0 0 .55rem}
-  .stamp{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.22em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:.12rem .5rem;margin-bottom:.6rem}
-  .memo p{color:var(--ink-2);font-size:.92rem;margin:.5rem 0}
-  .memo .sig{font-family:var(--mono);color:var(--ink);font-size:.85rem;margin-top:1rem}
-  .stepcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem;margin:1rem 0}
-  .stepcard .steptag{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;color:var(--accent);display:block;margin-bottom:.25rem}
-  .stepcard p.help{color:var(--ink-2);font-size:.86rem;margin:.3rem 0 .8rem}
-  .formula-note{font-family:var(--mono);font-size:.78rem;color:var(--ink-2);background:var(--surface);border:1px dashed var(--edge);border-radius:6px;padding:.45rem .7rem;margin:.5rem 0 .8rem}
   table.data{width:100%;border-collapse:collapse;font-size:.88rem}
-  table.data caption{text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;color:var(--ink-2);padding-bottom:.45rem}
   table.data th,table.data td{border:1px solid var(--edge);padding:.5rem .65rem;text-align:left;vertical-align:middle}
-  table.data thead th{background:var(--surface);font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase}
   .cellref{display:inline-block;font-family:var(--mono);font-size:.66rem;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;padding:0 .32rem;margin-left:.45rem}
   .unit{color:var(--ink-3);font-family:var(--mono);font-size:.78rem}
   .given{font-family:var(--mono);color:var(--ink-2)}
-  input.cell,select.cell{width:100%;min-width:7rem;background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-family:var(--mono);font-size:.9rem}
+  input.cell,select.cell{width:100%;min-width:7rem;background:var(--surface);border:1px solid var(--control-edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-family:var(--mono);font-size:.9rem}
   input.cell:focus,select.cell:focus,.agent-field input:focus{outline:2px solid var(--accent);outline-offset:1px}
   input.cell.err{border-color:var(--bad)}
   .evalchip{display:block;font-family:var(--mono);font-size:.74rem;margin-top:.3rem;color:var(--good)}
@@ -83,32 +22,8 @@
   .choices{display:flex;flex-direction:column;gap:.45rem;margin:.6rem 0}
   .choices label{display:flex;gap:.6rem;align-items:flex-start;background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:.65rem .8rem;cursor:pointer;font-size:.88rem;color:var(--ink-2)}
   .choices label:has(input:checked){border-color:var(--accent);background:var(--accent-dim);color:var(--ink)}
-  .rail{position:sticky;top:72px}
-  .comms{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden}
-  .comms header{position:static;display:flex;gap:.5rem;align-items:center;padding:.6rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--edge);backdrop-filter:none}
-  .comms header .dot{width:9px;height:9px;border-radius:50%;background:var(--good)}
-  .comms header b{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;color:var(--ink-2)}
-  .comms .feed{padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem;max-height:46vh;overflow-y:auto}
-  .msg{font-size:.82rem;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;padding:.5rem .7rem;color:var(--ink-2)}
-  .msg b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;color:var(--accent);margin-bottom:.15rem}
-  .msg.warn{border-left-color:var(--warn)} .msg.warn b{color:var(--warn)}
-  .msg.good{border-left-color:var(--good)} .msg.good b{color:var(--good)}
-  .report-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:.9rem 0}
-  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;font-weight:700;cursor:pointer}
-  [data-theme="dark"] .primary{color:#04121f}
-  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.7rem 1.2rem;font-family:var(--mono);font-size:.85rem;cursor:pointer}
-  .ghost:hover,.primary:hover{filter:brightness(1.08)}
-  #reportStatus{font-family:var(--mono);font-size:.78rem;color:var(--ink-2)}
-  .stepnav{display:flex;justify-content:space-between;gap:.7rem;margin-top:1.3rem;flex-wrap:wrap}
   .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.8rem}
-  footer{max-width:1180px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--ink-3);font-size:.72rem;font-family:var(--mono)}
-  @media (max-width:900px){.shell{grid-template-columns:1fr}.rail{position:static;order:-1}.comms .feed{max-height:150px}.compare{grid-template-columns:1fr}}
-  @media (max-width:640px){
-    table.data,table.data tbody,table.data tr,table.data td,table.data th{display:block;width:100%}
-    table.data thead{display:none}
-    table.data tr{border:1px solid var(--edge);border-radius:8px;margin-bottom:.6rem}
-    table.data td[data-label]::before{content:attr(data-label);display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-bottom:.15rem}
-  }
+  @media (max-width:900px){.compare{grid-template-columns:1fr}}
   @media print{
     header,.tabs,.rail,.report-actions,footer,.stamp,.stepnav{display:none!important}
     .panel{display:block!important;border:none;padding:0}
@@ -117,36 +32,38 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to mission content</a>
+<a class="skip" href="#main">Skip to notebook</a>
 
-<header>
-  <div class="brand">
+<header class="lab-header">
+  <a class="brand" href="./" aria-label="Lab notebook, back to Module 4">
     <span class="sigil" aria-hidden="true">ITE</span>
-    <span><b>ITE LAB NOTEBOOK</b><small>MOD 4 · ACT 1 · OBJ 1 · REACTION DATA</small></span>
-  </div>
-  <a class="hbtn" href="./">&#9666; MISSION</a>
-  <div class="spacer"></div>
-  <label class="agent-field">Agent
-    <input id="agentName" type="text" placeholder="name / ID" autocomplete="name" aria-label="Agent name">
-  </label>
-  <div class="progress-wrap">
+    <span class="brand-name">Lab notebook</span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Notebook sections">
+    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">Briefing</button>
+    <button role="tab" id="tab-dg" aria-controls="panel-dg" aria-selected="false" tabindex="-1">Reaction data <span class="done-count" id="dcDg"></span></button>
+    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" tabindex="-1">Report</button>
+  </nav>
+  <div class="lab-tools">
+    <label class="agent-field">Name
+      <input id="agentName" type="text" placeholder="For the report" autocomplete="name" aria-label="Name for the report">
+    </label>
+<div class="progress-wrap">
     <span id="progressText">0 / 5</span>
-    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progressBar"><div></div></div>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progressBar" aria-label="Notebook fields completed"><div></div></div>
   </div>
-  <button class="hbtn" id="themeBtn">THEME</button>
-  <button class="hbtn" id="resetBtn">RESET</button>
+    <button class="hbtn" type="button" id="themeBtn" aria-pressed="false" aria-label="Dark theme">Theme</button>
+    <button class="hbtn" type="button" id="resetBtn" aria-label="Reset notebook">Reset</button>
+  </div>
 </header>
 
 <div class="shell">
 <main id="main">
-  <nav class="tabs" role="tablist" aria-label="Mission sections">
-    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">01 · BRIEFING</button>
-    <button role="tab" id="tab-dg" aria-controls="panel-dg" aria-selected="false">02 · ΔG TABLE <span id="dcDg"></span></button>
-  </nav>
+  
 
-  <section class="panel memo" id="panel-brief" role="tabpanel" aria-labelledby="tab-brief">
+  <section class="panel memo" id="panel-brief" role="tabpanel" tabindex="-1" aria-labelledby="tab-brief">
     <span class="stamp">LEVEL 2 CLEARANCE // PRELAB ANALYSIS</span>
-    <h1>OBJECTIVE 1 — SELECT THE REACTION</h1>
+    <h1>Select the reaction</h1>
     <p>Agent — Tomović is running out of time inside Siyahbalina Prison, and ITE gets one
     delivery. One dose. The antidote candidate is Prussian blue: its crystal cavities trap Tl⁺,
     but only <b>small crystals</b> expose enough surface area to trap it fast enough.</p>
@@ -158,14 +75,14 @@
     notebook — run the ΔG calculations here and download the PDF report for your mission file.
     Report your findings through the mission memo in Canvas. Scientific evidence is our only
     leverage.</p>
-    <p class="sig">Rodney — ITE Field Analyst</p>
+    <p class="sig">Rodney, Lab Protocol Robot</p>
     <div class="stepnav">
       <span></span>
-      <button class="primary" type="button" data-goto="tab-dg">Begin ΔG analysis →</button>
+      <button class="primary" type="button" data-goto="tab-dg">Continue to reaction data</button>
     </div>
   </section>
 
-  <section class="panel" id="panel-dg" role="tabpanel" aria-labelledby="tab-dg" hidden>
+  <section class="panel" id="panel-dg" role="tabpanel" tabindex="-1" aria-labelledby="tab-dg" hidden>
     <h2>Step 1 — Calculate ΔG for each reaction</h2>
 
     <div class="stepcard">
@@ -195,71 +112,91 @@
       <p class="help">ΔH, ΔS, and T are given. Do the math for ΔG = ΔH − TΔS with the numbers from
       each row: type a formula that starts with <code>=</code>, or enter your calculated value.
       When you answer in Canvas, round each ΔG to the nearest tenth.</p>
-      <table class="data">
-        <caption>Table 1. Thermodynamic data for candidate Prussian blue synthesis reactions</caption>
-        <thead>
-          <tr>
-            <th scope="col">Reaction</th>
-            <th scope="col">ΔH (kJ/mol)</th>
-            <th scope="col">ΔS (kJ/mol·K)</th>
-            <th scope="col">T (K)</th>
-            <th scope="col">ΔG (kJ/mol)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">1</th>
-            <td data-label="ΔH"><span class="given">−85.0</span></td>
-            <td data-label="ΔS"><span class="given">−0.050</span></td>
-            <td data-label="T"><span class="given">298.0</span></td>
-            <td data-label="ΔG">
-              <input class="cell" id="DG1" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 1">
-              <span class="evalchip" id="eval_DG1" aria-live="polite"></span>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">2</th>
-            <td data-label="ΔH"><span class="given">−62.0</span></td>
-            <td data-label="ΔS"><span class="given">−0.060</span></td>
-            <td data-label="T"><span class="given">298.0</span></td>
-            <td data-label="ΔG">
-              <input class="cell" id="DG2" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 2">
-              <span class="evalchip" id="eval_DG2" aria-live="polite"></span>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">3</th>
-            <td data-label="ΔH"><span class="given">−48.0</span></td>
-            <td data-label="ΔS"><span class="given">−0.040</span></td>
-            <td data-label="T"><span class="given">298.0</span></td>
-            <td data-label="ΔG">
-              <input class="cell" id="DG3" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 3">
-              <span class="evalchip" id="eval_DG3" aria-live="polite"></span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="worksheet-table" tabindex="0" role="region" aria-labelledby="worksheet-table-caption-1">
+        <table class="data">
+          <caption id="worksheet-table-caption-1">Table 1. Thermodynamic data for candidate Prussian blue synthesis reactions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Reaction</th>
+              <th scope="col">ΔH (kJ/mol)</th>
+              <th scope="col">ΔS (kJ/mol·K)</th>
+              <th scope="col">T (K)</th>
+              <th scope="col">ΔG (kJ/mol)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">1</th>
+              <td data-label="ΔH"><span class="given">−85.0</span></td>
+              <td data-label="ΔS"><span class="given">−0.050</span></td>
+              <td data-label="T"><span class="given">298.0</span></td>
+              <td data-label="ΔG">
+                <input class="cell" id="DG1" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 1">
+                <span class="evalchip" id="eval_DG1" aria-live="polite"></span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">2</th>
+              <td data-label="ΔH"><span class="given">−62.0</span></td>
+              <td data-label="ΔS"><span class="given">−0.060</span></td>
+              <td data-label="T"><span class="given">298.0</span></td>
+              <td data-label="ΔG">
+                <input class="cell" id="DG2" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 2">
+                <span class="evalchip" id="eval_DG2" aria-live="polite"></span>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">3</th>
+              <td data-label="ΔH"><span class="given">−48.0</span></td>
+              <td data-label="ΔS"><span class="given">−0.040</span></td>
+              <td data-label="T"><span class="given">298.0</span></td>
+              <td data-label="ΔG">
+                <input class="cell" id="DG3" type="text" inputmode="decimal" placeholder="=ΔH-(T*ΔS)" aria-label="Delta G reaction 3">
+                <span class="evalchip" id="eval_DG3" aria-live="polite"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="stepnav">
-      <button class="ghost" type="button" data-goto="tab-brief">← Briefing</button>
-      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:.35rem">
-        <button class="primary" type="button" id="pdfBtn">Download PDF report</button>
-        <span id="reportStatus"></span>
-      </span>
+      <button class="ghost" type="button" data-goto="tab-brief">Back to briefing</button>
+      <span class="spacer"></span>
+      <button class="primary" type="button" data-goto="tab-report">Review evidence</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-report" role="tabpanel" tabindex="-1" aria-labelledby="tab-report" hidden>
+    <h1>Evidence report</h1>
+    <p class="help">Review the ΔG values you recorded. Use them to explain your reaction choice in the Canvas mission memo.</p>
+    <div class="summary-grid" id="notebookEvidence">
+      <div class="sumcard"><b>Reaction 1 ΔG</b><div class="val" data-reaction="DG1">—</div></div>
+      <div class="sumcard"><b>Reaction 2 ΔG</b><div class="val" data-reaction="DG2">—</div></div>
+      <div class="sumcard"><b>Reaction 3 ΔG</b><div class="val" data-reaction="DG3">—</div></div>
+    </div>
+    <div class="report-actions">
+      <button class="primary" type="button" id="pdfBtn">Download PDF</button>
+      <button class="ghost" type="button" id="printBtn">Print view</button>
+      <span id="reportStatus" role="status"></span>
+    </div>
+    <div class="stepnav">
+      <button class="ghost" type="button" data-goto="tab-dg">Back to reaction data</button>
     </div>
   </section>
 </main>
 
-<aside class="rail" aria-label="Analyst channel">
+<aside class="rail" aria-label="Rodney support">
   <div class="comms">
-    <header><span class="dot" aria-hidden="true"></span><b>RODNEY · LIVE</b></header>
-    <div class="feed" id="commsFeed"></div>
+    <div class="support-heading"><span class="avatar" aria-hidden="true">RB</span><div><b>Rodney</b><small>Lab Protocol Robot</small></div></div>
+    <div class="feed" id="commsFeed" role="log" aria-live="polite" aria-label="Rodney updates"></div>
   </div>
 </aside>
 </div>
 
-<footer>ITE LAB NOTEBOOK · Mod 4 Act 1 · Objective 1 · answers go in Canvas · work saved on this device · key: ite-beetles-obj1-v1</footer>
+<footer class="lab-footer">Your work is saved in this browser. Use your evidence to answer the graded questions in Canvas.</footer>
 
+
+<script src="../lab-notebook.js"></script>
 <script>
 "use strict";
 const STORE_KEY = "ite-beetles-obj1-v1";
@@ -396,15 +333,15 @@ function refreshNudges(){
   const g=[val("DG1"),val("DG2"),val("DG3")];
   let html="";
   if(filledFormulas()===0){
-    html='<div class="msg"><b>RODNEY</b>Notebook online. Follow the worked example, then work the ΔG table for each candidate reaction and take the values into Canvas.</div>';
+    html='<div class="msg"><b>Rodney</b>Start with the worked example, then calculate ΔG for each candidate reaction.</div>';
   }
   g.forEach((v,i)=>{
-    if(v!=null && v>0) html+='<div class="msg warn"><b>RODNEY · CHECK</b>Reaction '+(i+1)+' came out positive for ΔG. Re-check the signs on ΔH and ΔS — both are negative, and T×ΔS should be negative before you subtract it.</div>';
+    if(v!=null && v>0) html+='<div class="msg warn"><b>Check your entries</b>Reaction '+(i+1)+' came out positive for ΔG. Re-check the signs on ΔH and ΔS — both are negative, and T×ΔS should be negative before you subtract it.</div>';
   });
   if(g.every(v=>v!=null)){
-    html+='<div class="msg good"><b>RODNEY · NOTE</b>All three ΔG values are logged. The analysis is yours, Agent: compare them and decide which reaction has the strongest thermodynamic driving force. Report your conclusion through the mission memo in Canvas.</div>';
+    html+='<div class="msg good"><b>Evidence recorded</b>All three ΔG values are logged. Compare them to decide which reaction has the strongest thermodynamic driving force, then explain your choice in the Canvas mission memo.</div>';
   }
-  if(!html) html='<div class="msg"><b>RODNEY</b>Looking good. Finish any empty ΔG cells, then export a PDF page if you want a record.</div>';
+  if(!html) html='<div class="msg"><b>Rodney</b>Fill the remaining ΔG cells, then open the evidence report to review your values.</div>';
   feed.innerHTML=html;
 }
 
@@ -424,7 +361,7 @@ function displayDG(id){
 async function buildPdf(){
   const status=$("reportStatus");
   const lib=window.jspdf && window.jspdf.jsPDF;
-  if(!lib){ status.textContent="PDF library offline — opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  if(!lib){ status.textContent="PDF export is unavailable. Opening print view instead."; setTimeout(()=>window.print(),300); return; }
   const doc=new lib({unit:"pt",format:"letter"});
   const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=48;
   let y=48;
@@ -582,7 +519,7 @@ async function buildPdf(){
 
   const agent=(state.agent||"agent").replace(/[^A-Za-z0-9_-]+/g,"_");
   doc.save("ITE_Beetles_Obj1_Notebook_"+agent+".pdf");
-  status.textContent="Notebook PDF downloaded. Answer the mission-memo questions in Canvas.";
+  status.textContent="PDF downloaded. Use your evidence to answer the graded questions in Canvas.";
 }
 
 function refreshAll(){
@@ -592,31 +529,25 @@ function refreshAll(){
 }
 
 function initTabs(){
-  const tabs=[...document.querySelectorAll('[role="tab"]')];
-  function select(id, scroll){
-    tabs.forEach(t=>{
-      const on=t.id===id;
-      t.setAttribute("aria-selected",on);
-      $(t.getAttribute("aria-controls")).hidden=!on;
-    });
+  initNotebookTabs(state.tab, { onSelect(id){
     state.tab=id; save();
-    if(scroll){ window.scrollTo(0,0); $(id).focus({preventScroll:true}); }
-  }
-  tabs.forEach(t=>t.addEventListener("click",()=>select(t.id)));
-  document.querySelectorAll("[data-goto]").forEach(btn=>
-    btn.addEventListener("click",()=>select(btn.dataset.goto,true)));
-  select(state.tab && $(state.tab) ? state.tab : "tab-brief");
+    document.querySelectorAll("#notebookEvidence [data-reaction]").forEach(cell=>{
+      const value = val(cell.dataset.reaction);
+      cell.textContent = Number.isFinite(value) ? fmt(value,1)+" kJ/mol" : "—";
+    });
+  } });
 }
 function initTheme(){
   const btn=$("themeBtn");
-  function apply(){ document.documentElement.dataset.theme=state.theme==="dark"?"dark":""; btn.setAttribute("aria-pressed",state.theme!=="dark"); }
+  function apply(){ document.documentElement.dataset.theme=state.theme==="dark"?"dark":""; btn.setAttribute("aria-pressed",state.theme==="dark"); }
   btn.addEventListener("click",()=>{ state.theme=state.theme==="light"?"dark":"light"; save(); apply(); });
   apply();
 }
 $("resetBtn").addEventListener("click",()=>{
-  if(confirm("Clear Objective 1 data on this device?")){ localStorage.removeItem(STORE_KEY); location.reload(); }
+  if(confirm("Reset this notebook and clear its saved entries on this device?")){ localStorage.removeItem(STORE_KEY); location.reload(); }
 });
 $("pdfBtn").addEventListener("click",buildPdf);
+$("printBtn").addEventListener("click",()=>window.print());
 
 initCells();
 initTabs();

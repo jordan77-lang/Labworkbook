@@ -89,7 +89,6 @@
   .pct-inline .check.good{color:var(--good)}
   .pct-inline .check.err{color:var(--bad)}
   .pct-inline .check.review{color:var(--warn)}
-  .pct-inline .ghost{margin-top:.4rem}
   @media (max-width:560px){ .pct-row{grid-template-columns:1fr} }
 
   /* comms rail · chat window */
@@ -129,9 +128,15 @@
   .ch-msg.continued .ch-bubble{border-radius:14px}
 
   /* report */
-  .report-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.8rem}
-  .report-table th,.report-table td{border:1px solid var(--edge);padding:.4rem .55rem;text-align:left;font-family:var(--mono)}
-  .report-table thead th{background:var(--surface-2);font-size:.72rem;letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase}
+  .report-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.8rem;font-variant-numeric:tabular-nums}
+  .report-table caption{text-align:left;color:var(--ink-2);font-size:.8rem;padding-bottom:.5rem}
+  .report-table th,.report-table td{border-bottom:1px solid var(--edge);padding:.5rem .55rem;text-align:right}
+  .report-table th:first-child{text-align:left}
+  .report-table thead th{border-top:1px solid var(--edge);font-size:.78rem;color:var(--ink-2)}
+  .report-pct{width:32%}
+  .report-pct-track{display:block;height:.3rem;margin-top:.25rem;background:var(--surface-2)}
+  .report-pct-bar{display:block;height:100%;background:var(--chart-qualifying)}
+  @media (max-width:480px){.report-table th,.report-table td{padding:.45rem .25rem}}
 </style>
 </head>
 <body>
@@ -216,7 +221,7 @@
     <div class="stepcard ref-wrap">
       <span class="steptag">TABLE 2 · AVERAGE FLIGHT DISTANCE BY LAB</span>
       <table class="ref-table" id="refTable" aria-label="Lab-average flight distances, your lab first then 29 other ITE labs">
-        <caption>Your lab is Lab 1; 29 other ITE labs follow.</caption>
+        <caption>Your lab is Lab 1; 29 other ITE labs follow. <span id="cohortArrivalCount"></span></caption>
         <thead><tr>
           <th scope="col">Lab</th>
           <th scope="col">1:2 (m)</th>
@@ -244,7 +249,7 @@
     <ol class="help" style="margin:.4rem 0 .6rem 1.1rem;padding:0">
       <li>For each ratio, add the lab counts in the bars to the right of the 3.5 m line. In <b>Show data table</b>, use the distance bins starting at 3.5 m. In Table 2 on the Compare tab, count the check marks for that ratio.</li>
       <li>Calculate <span style="font-family:var(--mono)">relative frequency (%) = (qualifying labs ÷ 30) × 100</span>.</li>
-      <li>Enter the result in the box under that figure. A plain number works, or a spreadsheet-style formula starting with <b>=</b>.</li>
+      <li>Enter the result to the nearest <b>0.1%</b> in the box under that figure. A plain number works, or a spreadsheet-style formula starting with <b>=</b>.</li>
     </ol>
 
     <div class="charts" id="chartsWrap"></div>
@@ -263,12 +268,13 @@
     and justify your choice.</p>
 
     <table class="report-table" id="reportTable" aria-label="Summary of trial counts, lab averages, and relative frequencies">
+      <caption>Your entered percentages are shown to the nearest 0.1%. Bars use a 0–100% scale.</caption>
       <thead><tr>
         <th scope="col">Ratio (H₂:O₂)</th>
         <th scope="col">Valid trials</th>
         <th scope="col">Lab average (m)</th>
         <th scope="col">Cohort</th>
-        <th scope="col">Rel. freq. (%)</th>
+        <th scope="col" class="report-pct">Entered relative frequency</th>
       </tr></thead>
       <tbody id="reportTableBody"></tbody>
     </table>
@@ -340,7 +346,7 @@ const BLANK_STATE = () => ({
   addedToCohort:false,
   /* Live team means in tenths. A missing mean is null, even after transfer. */
   carried:{ R12:null, R11:null, R21:null },
-  /* Entry and whether Lab 1 qualified when the student last confirmed it. */
+  /* Entry and whether Lab 1 qualified when the student last entered a valid percentage. */
   entered:{ R12:{ pct:"", qualifies:null }, R11:{ pct:"", qualifies:null }, R21:{ pct:"", qualifies:null } },
   /* cohortStreamed flips true after the other ITE labs' rows have appeared;
      on return visits, the full Table 2 renders immediately with no replay. */
@@ -556,7 +562,21 @@ const REFERENCE_LAB_SOURCE_ORDER = [
   2, 28, 4, 21, 25, 11, 8, 30, 16, 3,
   19, 27, 13, 10, 24, 14, 22, 9, 18
 ];
-const REFERENCE_LAB_INTERVAL_MS = 900;
+/* Rehearse the arrivals so Rodney can respond to a burst or a lull. */
+const REFERENCE_LAB_BATCHES = [
+  { delay:650, size:1 },
+  { delay:1300, size:4, message:count=>"Four just landed together. That's "+count+" labs checked in already." },
+  { delay:450, size:2 },
+  { delay:2600, size:1, message:()=>"One more came through. While we wait for the others, remember: a single lab can't tell us how reliably a ratio clears 3.5 m." },
+  { delay:550, size:5 },
+  { delay:1350, size:2 },
+  { delay:400, size:3, message:count=>count+" labs in. Table 2 is marking which averages reached 3.5 m." },
+  { delay:2850, size:1 },
+  { delay:550, size:5, message:count=>"A batch just came in after that quiet stretch. We're up to "+count+" labs." },
+  { delay:1100, size:3 },
+  { delay:750, size:2 }
+];
+const cohortMessages = [];
 function renderLab1Row(){
   const tb = $("refTableBody"); if(!tb) return;
   const existing = tb.querySelector("tr.you") || tb.firstElementChild;
@@ -645,15 +665,27 @@ function renderRefTable(){
     return;
   }
   __refStreamingStarted = true;
+  cohortMessages.push({tone:"", t:"I've opened the ITE channel. Labs are checking in from around the world. I'll add their results to Table 2 as they arrive."});
   const pendingRows = [...tb.querySelectorAll('tr[hidden]')];
-  pendingRows.shift().hidden = false;
-  const arrivals = setInterval(()=>{
-    pendingRows.shift().hidden = false;
-    if(!pendingRows.length){
-      clearInterval(arrivals);
-      finish();
-    }
-  }, REFERENCE_LAB_INTERVAL_MS);
+  const total = pendingRows.length;
+  const arrivalCount = $("cohortArrivalCount");
+  arrivalCount.textContent = "Waiting for the first submission…";
+  let batchIndex = 0;
+  function scheduleBatch(){
+    const batch = REFERENCE_LAB_BATCHES[batchIndex++];
+    setTimeout(()=>{
+      pendingRows.splice(0, batch.size).forEach(row=>{ row.hidden = false; });
+      const received = total - pendingRows.length;
+      arrivalCount.textContent = received+" of "+total+" submissions received.";
+      if(batch.message){
+        cohortMessages.push({tone:"", t:batch.message(received)});
+        if(state.tab==="tab-compare") refreshComms();
+      }
+      if(pendingRows.length) scheduleBatch();
+      else finish();
+    }, batch.delay);
+  }
+  scheduleBatch();
 }
 
 /* ═════════ histograms (half-meter bins, [lo, hi) convention) ═════════ */
@@ -851,7 +883,6 @@ function renderPctInputs(ratio){
           'placeholder="number or =formula">'+
       '</div>'+
       '<div class="check" id="check_'+key+'" role="status"></div>'+
-      '<button class="ghost" id="review_'+key+'" type="button" hidden aria-label="Confirm percentage for '+ratio+'">Confirm percentage</button>'+
     '</div>'
   );
 }
@@ -863,10 +894,10 @@ function wirePctInputs(){
       if(e.key==="Enter"){ e.preventDefault(); evaluateFormula(inp); }
     });
     inp.addEventListener("blur", ()=>evaluateFormula(inp));
-    $("review_"+inp.dataset.ratio).addEventListener("click", ()=>confirmPct(inp));
   });
 }
 function evaluateFormula(inp){
+  if(pctNeedsReview(inp.dataset.ratio)) return;
   const parsed = parsePercentage(inp.value);
   if(!parsed.isFormula || parsed.value==null) return;
   inp.value = String(parsed.value);
@@ -876,19 +907,13 @@ function onPctInput(e){
   const inp = e.currentTarget;
   const key = inp.dataset.ratio;
   const entry = state.entered[key];
-  if(!entry.pct.trim() && inp.value.trim()) entry.qualifies = meetsCriterionFromMean(state.carried[key]);
+  if(inp.value === entry.pct) return;
+  if(parsePercentage(inp.value).value!=null){
+    entry.qualifies = meetsCriterionFromMean(state.carried[key]);
+  }
   entry.pct = inp.value;
   save();
   refreshPctEntryState();
-}
-function confirmPct(inp){
-  const key = inp.dataset.ratio;
-  if(!pctNeedsReview(key) || parsePercentage(inp.value).value==null) return;
-  state.entered[key].qualifies = meetsCriterionFromMean(state.carried[key]);
-  save();
-  inp.focus();
-  refreshPctEntryState();
-  $("check_"+key).textContent = "Percentage confirmed.";
 }
 function refreshPctEntryState(){
   refreshPctChecks();
@@ -903,12 +928,11 @@ function refreshPctChecks(){
     const inp = $("pct_"+key);
     const parsed = parsePercentage(state.entered[key].pct);
     const needsReview = pctNeedsReview(key);
-    $("review_"+key).hidden = !needsReview || parsed.value==null;
     inp.classList.toggle("err", Boolean(parsed.error));
     inp.setAttribute("aria-invalid", String(Boolean(parsed.error)));
     chk.className = parsed.error ? "check err" : needsReview ? "check review" : "check";
     const message = parsed.error || (needsReview
-      ? "The qualifying lab count changed. Recount the labs, then confirm your percentage."
+      ? "The qualifying lab count changed. Recount the labs and update your percentage above."
       : parsed.isFormula ? "= "+parsed.value.toFixed(1)+"%" : "");
     if(chk.textContent!==message) chk.textContent = message;
   });
@@ -998,12 +1022,10 @@ function refreshComms(){
     if(!haveAll){
       msgs.push({tone:"warn", t:"We need an average flight distance for all three ratios before we can compare. Please return to Step 3 and record a trial for every ratio."});
     } else if(!state.cohortStreamed){
-      /* Narrative: why we are pooling. The table beside us is streaming
-         in other ITE labs' results; Rodney explains while it fills. */
-      msgs.push({tone:"", t:"The ORS crew's lives depend on getting this ratio right, so ITE opened the experiment to every lab in the network. Their results are coming in to Table 2 right now."});
-      msgs.push({tone:"", t:"Our three averages, on their own, cannot tell us how <i>reliably</i> a ratio clears 3.5 m — one lab is a single data point. Thirty labs give us a distribution we can actually reason about."});
+      msgs.push(...cohortMessages);
     } else if(!transferredAll){
-      msgs.push({tone:"good", t:"That is the full ITE cohort — 29 other labs, each running the same three ratios. Table 2's right column marks every lab whose average reached 3.5 m or farther."});
+      msgs.push(...cohortMessages);
+      msgs.push({tone:"good", t:"All 29 other labs have checked in. We're waiting on just one lab now. <i>Cough, cough.</i> Ours."});
       msgs.push({tone:"", t:"Choose <b>Add to Table 2</b> to include our three averages as Lab 1."});
     } else {
       msgs.push({tone:"good", t:"Table 2 now holds our lab and 29 others. Notice which ratio has more labs clearing 3.5 m — that is the pattern we will quantify on the next step."});
@@ -1019,7 +1041,7 @@ function refreshComms(){
       msgs.push({tone:"", t:"For help with this calculation, open the <a href=\"../training-relative-frequency/\" data-popup=\"1\" target=\"_blank\" rel=\"noopener\">relative frequency training (opens in a new window)</a>."});
       const reviewRatios = RATIOS.filter(r=>pctNeedsReview(RATIO_KEYS[r]));
       if(reviewRatios.length){
-        msgs.push({tone:"warn", t:"The qualifying lab count changed for <b>"+reviewRatios.join(", ")+"</b>. Recount the labs and confirm the affected percentages."});
+        msgs.push({tone:"warn", t:"The qualifying lab count changed for <b>"+reviewRatios.join(", ")+"</b>. Recount the labs and update the affected percentages."});
       }
       const answered = RATIOS.filter(r=>enteredPct(RATIO_KEYS[r])!=null).length;
       if(answered===RATIOS.length){
@@ -1036,17 +1058,27 @@ function refreshComms(){
   }
 
   const rendered = msgs.length ? msgs : [{tone:"", t:"Record your observations when you’re ready."}];
-  renderComms(feed, rendered, tab==="tab-compare");
+  const liveCohort = tab==="tab-compare" && haveAll && !transferredAll && cohortMessages.length>0;
+  renderComms(feed, rendered, tab==="tab-compare", liveCohort);
 }
 
 /* Use the length of each Compare message to give students time to read it. */
 let __commsLastKey = null;
 let __commsTimers = [];
-function renderComms(feed, msgs, slowPace){
+function renderComms(feed, msgs, slowPace, liveCohort){
   const key = msgs.map(m=>(m.tone||"")+"|"+m.t).join("||");
   if(key === __commsLastKey) return;
+  const previousKey = __commsLastKey;
   __commsLastKey = key;
   __commsTimers.forEach(clearTimeout); __commsTimers = [];
+  if(liveCohort){
+    const append = previousKey && key.startsWith(previousKey+"||");
+    const newMessages = append ? msgs.slice(previousKey.split("||").length) : msgs;
+    if(!append) feed.innerHTML = "";
+    newMessages.forEach(m=>feed.insertAdjacentHTML("beforeend", chatBubble(m.t, m.tone)));
+    feed.scrollTop = feed.scrollHeight;
+    return;
+  }
   feed.innerHTML = "";
   const TYPING_HTML = (
     '<div class="ch-msg ch-typing" aria-hidden="true">'+
@@ -1117,13 +1149,16 @@ function refreshSummary(){
       const key = RATIO_KEYS[r];
       const st = ratioStats(key);
       const transferred = state.carried[key];
+      const pct = enteredPct(key);
+      const pctBar = pct==null ? "" :
+        '<span class="report-pct-track" aria-hidden="true"><span class="report-pct-bar" style="width:'+pct+'%"></span></span>';
       return (
         '<tr>'+
-          '<td>'+r+'</td>'+
+          '<th scope="row">'+r+'</th>'+
           '<td>'+st.count+'</td>'+
           '<td>'+formatLabMean(st.meanTenths)+'</td>'+
           '<td>'+(transferred!=null ? COHORT_SIZE : "—")+'</td>'+
-          '<td>'+reportPctText(key)+'</td>'+
+          '<td>'+reportPctText(key)+pctBar+'</td>'+
         '</tr>'
       );
     }).join("");
@@ -1325,7 +1360,7 @@ async function buildPdf(){
   const needsReview = RATIOS.some(r=>pctNeedsReview(RATIO_KEYS[r]));
   let note;
   if(needsReview){
-    note="The qualifying lab count changed for one or more ratios. Return to Step 4 to review and confirm "+
+    note="The qualifying lab count changed for one or more ratios. Return to Step 4 to review and update "+
          "the saved percentages before answering the mission-memo questions in Canvas.";
   } else if(allEntered){
     note="All three ratios have a recorded relative frequency. Compare them to decide which ratio most "+
@@ -1378,7 +1413,7 @@ const TAB_REQUIREMENT = {
   "tab-measure": "please finish reading the briefing before we begin.",
   "tab-compare": "we need an average flight distance for all three ratios first. Please return to Step 3 and record any remaining launches.",
   "tab-relfreq": "all three lab averages need to be in Table 2 before we can compare. Please return to Step 4 and use the Add to Table 2 button.",
-  "tab-report":  "enter a percentage from 0 to 100 for each ratio and confirm any percentages flagged for review."
+  "tab-report":  "enter a percentage from 0 to 100 for each ratio and update any percentages flagged for review."
 };
 function tabUnlocked(id){
   const idx = TAB_ORDER.indexOf(id);

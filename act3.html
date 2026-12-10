@@ -5,79 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Field Screening Laboratory — Peroxide Color Test Worksheet</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<link rel="stylesheet" href="lab-notebook.css">
 <style>
-  :root{
-    --bg:#f3f5f8; --surface:#ffffff; --surface-2:#f7f9fc; --edge:#d8dee8;
-    --ink:#1c2635; --ink-2:#4b586c; --ink-3:#8593a7;
-    --accent:#1d4ed8; --accent-dim:rgba(29,78,216,.08);
-    --good:#047857; --warn:#b45309; --bad:#b91c1c;
-    --pos:#151d2e; --neg:#e8edf5;
-    --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
-    --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
-    --mono:"Cascadia Code","Consolas",ui-monospace,monospace;
-    --radius:10px;
-  }
-  [data-theme="dark"]{
-    --bg:#0f1522; --surface:#171f31; --surface-2:#1d2740; --edge:#2b3856;
-    --ink:#e8edf7; --ink-2:#a6b2c8; --ink-3:#6b7893;
-    --accent:#60a5fa; --accent-dim:rgba(96,165,250,.12);
-    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
-    --pos:#0b101d; --neg:#2a3552;
-    --shadow:none;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.55;min-height:100vh}
-  a{color:var(--accent)}
-  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem 1rem;z-index:99}
-  .skip:focus{left:0}
-  header{
-    position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;
-    padding:.7rem 1.2rem;background:var(--surface);border-bottom:1px solid var(--edge);box-shadow:var(--shadow);
-  }
-  .brand{display:flex;align-items:center;gap:.7rem}
-  .brand .mark{width:36px;height:36px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.03em}
-  .brand b{font-size:.95rem;letter-spacing:.02em}
-  .brand small{display:block;color:var(--ink-2);font-size:.7rem}
-  .spacer{flex:1}
-  .agent-field{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-2)}
-  .agent-field input{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.4rem .6rem;font-size:.85rem;width:11rem}
-  .hbtn{background:var(--surface-2);border:1px solid var(--edge);color:var(--ink-2);border-radius:6px;padding:.45rem .7rem;font-size:.78rem;cursor:pointer;text-decoration:none}
-  .hbtn:hover{border-color:var(--accent);color:var(--accent)}
-  .progress-wrap{display:flex;align-items:center;gap:.5rem;font-size:.72rem;color:var(--ink-2)}
-  .progress-bar{width:120px;height:8px;background:var(--surface-2);border:1px solid var(--edge);border-radius:99px;overflow:hidden}
-  .progress-bar div{height:100%;width:0;background:var(--accent);transition:width .3s}
-
-  .shell{max-width:1180px;margin:0 auto;padding:1.2rem;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1.2rem;align-items:start}
-  main{min-width:0}
-  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
-  .tabs button{background:var(--surface);border:1px solid var(--edge);color:var(--ink-2);padding:.55rem .95rem;border-radius:8px;cursor:pointer;font-size:.8rem;font-weight:600}
-  .tabs button[aria-selected="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
-  .tabs .done-count{opacity:.75;font-size:.7rem;font-weight:400}
-  .panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:1.4rem 1.5rem;margin-bottom:1.1rem;box-shadow:var(--shadow)}
-  .panel[hidden]{display:none}
-  h1{font-size:1.2rem;margin:.1rem 0 .4rem}
-  .sop{display:inline-block;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;color:var(--ink-2);border:1px solid var(--edge);border-radius:4px;padding:.14rem .5rem;margin-bottom:.7rem;background:var(--surface-2)}
-  .lede{color:var(--ink-2);font-size:.92rem;max-width:62ch}
-  .stepcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:var(--radius);padding:1rem 1.1rem;margin:1rem 0}
-  .stepcard .steptag{font-size:.7rem;letter-spacing:.14em;color:var(--accent);display:block;margin-bottom:.3rem;font-weight:700;text-transform:uppercase}
-  .stepcard p.help{color:var(--ink-2);font-size:.87rem;margin:.3rem 0 .8rem}
+  :root{--pos:#151d2e; --neg:#e8edf5; --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);}
+  [data-theme="dark"]{--pos:#0b101d; --neg:#2a3552; --shadow:none;}
   .callout{border-left:3px solid var(--accent);background:var(--accent-dim);border-radius:0 8px 8px 0;padding:.6rem .9rem;font-size:.85rem;color:var(--ink-2);margin:.8rem 0}
   .callout.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent)}
 
   table.data{width:100%;border-collapse:collapse;font-size:.88rem}
-  table.data caption{text-align:left;font-size:.78rem;letter-spacing:.06em;color:var(--ink-2);padding-bottom:.45rem;font-weight:600;text-transform:uppercase}
   table.data th,table.data td{border:1px solid var(--edge);padding:.5rem .65rem;text-align:left;vertical-align:middle}
-  table.data thead th{background:var(--surface);font-size:.72rem;letter-spacing:.08em;color:var(--ink-2);text-transform:uppercase}
   table.data th[scope="row"]{font-weight:600}
   .given{font-family:var(--mono);color:var(--ink-2)}
-  select.cell{width:100%;min-width:9rem;background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-size:.88rem}
+  select.cell{width:100%;min-width:9rem;background:var(--surface);border:1px solid var(--control-edge);color:var(--ink);border-radius:6px;padding:.5rem .6rem;font-size:.88rem}
   select.cell:focus,.agent-field input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 
   /* P/N segmented control (real radio inputs) */
-  .seg{display:inline-flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .seg{display:inline-flex;border:1px solid var(--control-edge);border-radius:8px;overflow:hidden;background:var(--surface)}
   .seg label{position:relative;display:block}
   .seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
-  .seg span{display:block;padding:.45rem .95rem;font-size:.82rem;font-weight:700;color:var(--ink-3);border-left:1px solid var(--edge);user-select:none}
+  .seg span{display:block;padding:.45rem .95rem;font-size:.82rem;font-weight:700;color:var(--ink-3);border-left:1px solid var(--control-edge);user-select:none}
   .seg label:first-child span{border-left:none}
   .seg input:checked + span{background:var(--accent);color:#fff}
   .seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:-2px}
@@ -88,49 +34,6 @@
   .plate{margin-top:1rem;background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:.9rem 1rem}
   .plate h3{font-size:.76rem;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase;margin:0 0 .5rem}
   .plate svg{width:100%;max-width:460px;height:auto;display:block;margin:0 auto}
-
-  .rail{position:sticky;top:72px}
-  .comms{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
-  .comms header{position:static;display:flex;gap:.5rem;align-items:center;padding:.6rem .9rem;background:var(--surface-2);border-bottom:1px solid var(--edge);box-shadow:none}
-  .comms header b{font-size:.72rem;letter-spacing:.14em;color:var(--ink-2)}
-  .comms .feed{padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem;max-height:46vh;overflow-y:auto}
-  .msg{font-size:.82rem;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;padding:.5rem .7rem;color:var(--ink-2)}
-  .msg b{display:block;font-size:.64rem;letter-spacing:.12em;color:var(--accent);margin-bottom:.15rem;text-transform:uppercase}
-  .msg.warn{border-left-color:var(--warn)} .msg.warn b{color:var(--warn)}
-  .msg.good{border-left-color:var(--good)} .msg.good b{color:var(--good)}
-
-  .report-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:.9rem 0}
-  .primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.7rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer}
-  .primary:hover{filter:brightness(1.1)}
-  .ghost{background:none;border:1px solid var(--edge);color:var(--ink-2);border-radius:8px;padding:.7rem 1.2rem;font-size:.88rem;cursor:pointer}
-  .ghost:hover{border-color:var(--accent);color:var(--accent)}
-  #reportStatus{font-size:.78rem;color:var(--ink-2)}
-  .stepnav{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:1.3rem;flex-wrap:wrap}
-  .stepnav .spacer{flex:1}
-  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem;margin-top:.8rem}
-  .sumcard{background:var(--surface-2);border:1px solid var(--edge);border-radius:8px;padding:.7rem .9rem;font-size:.82rem}
-  .sumcard b{font-size:.68rem;letter-spacing:.1em;color:var(--ink-2);display:block;margin-bottom:.3rem;text-transform:uppercase}
-  .sumcard .val{font-size:1.05rem;color:var(--ink);font-weight:600}
-  .sumcard .missing{color:var(--warn)}
-  footer{max-width:1180px;margin:0 auto;padding:0 1.2rem 2rem;color:var(--ink-3);font-size:.72rem}
-
-  @media (max-width:900px){
-    .shell{grid-template-columns:1fr}
-    .rail{position:static;order:-1}
-    .comms .feed{max-height:150px}
-  }
-  @media (max-width:640px){
-    header{padding:.55rem .8rem}
-    .agent-field input{width:8rem}
-    .panel{padding:1rem}
-    table.data,table.data tbody,table.data tr,table.data td,table.data th{display:block;width:100%}
-    table.data thead{display:none}
-    table.data tr{border:1px solid var(--edge);border-radius:8px;margin-bottom:.6rem;overflow:hidden}
-    table.data th[scope="row"]{border:none;background:var(--surface);width:100%;padding-bottom:.15rem}
-    table.data td{border:none;padding-top:.2rem}
-    table.data td[data-label]::before{content:attr(data-label);display:block;font-size:.64rem;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase;margin-bottom:.15rem}
-  }
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   @media print{
     body{background:#fff;color:#000}
     header,.tabs,.rail,.report-actions,footer,.stepnav{display:none!important}
@@ -143,40 +46,41 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to worksheet</a>
+<a class="skip" href="#main">Skip to notebook</a>
 
-<header>
-  <div class="brand">
-    <span class="mark" aria-hidden="true">FSL</span>
-    <span><b>Field Screening Laboratory</b><small>Peroxide Color Test — Method Validation &amp; Sample Screening</small></span>
-  </div>
-  <a class="hbtn" href="index.html">&#9666; Missions</a>
-  <div class="spacer"></div>
-  <label class="agent-field">Analyst
-    <input id="agentName" type="text" placeholder="name / initials" autocomplete="name" aria-label="Analyst name for the screening report">
-  </label>
-  <div class="progress-wrap">
+<header class="lab-header">
+  <a class="brand" href="mod1/" aria-label="Lab notebook, back to Module 1">
+    <span class="sigil" aria-hidden="true">ITE</span>
+    <span class="brand-name">Lab notebook</span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Notebook sections">
+    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">Briefing</button>
+    <button role="tab" id="tab-val" aria-controls="panel-val" aria-selected="false" tabindex="-1">Validation <span class="done-count" id="dcVal"></span></button>
+    <button role="tab" id="tab-screen" aria-controls="panel-screen" aria-selected="false" tabindex="-1">Screening <span class="done-count" id="dcScreen"></span></button>
+    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" tabindex="-1">Report</button>
+  </nav>
+  <div class="lab-tools">
+    <label class="agent-field">Name
+      <input id="agentName" type="text" placeholder="For the report" autocomplete="name" aria-label="Name for the report">
+    </label>
+<div class="progress-wrap">
     <span id="progressText">0 / 15</span>
-    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" aria-label="Worksheet fields completed" id="progressBar"><div></div></div>
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" id="progressBar" aria-label="Notebook fields completed"><div></div></div>
   </div>
-  <button class="hbtn" id="themeBtn" aria-pressed="false">Theme</button>
-  <button class="hbtn" id="resetBtn">Reset</button>
+    <button class="hbtn" type="button" id="themeBtn" aria-pressed="false" aria-label="Dark theme">Theme</button>
+    <button class="hbtn" type="button" id="resetBtn" aria-label="Reset notebook">Reset</button>
+  </div>
 </header>
 
 <div class="shell">
 <main id="main">
 
-  <nav class="tabs" role="tablist" aria-label="Worksheet sections">
-    <button role="tab" id="tab-brief" aria-controls="panel-brief" aria-selected="true">1 · Protocol</button>
-    <button role="tab" id="tab-val" aria-controls="panel-val" aria-selected="false">2 · Validation <span class="done-count" id="dcVal"></span></button>
-    <button role="tab" id="tab-screen" aria-controls="panel-screen" aria-selected="false">3 · Screening <span class="done-count" id="dcScreen"></span></button>
-    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false">4 · Report</button>
-  </nav>
+  
 
   <!-- ═══ PROTOCOL ═══ -->
-  <section class="panel" id="panel-brief" role="tabpanel" aria-labelledby="tab-brief">
+  <section class="panel" id="panel-brief" role="tabpanel" tabindex="-1" aria-labelledby="tab-brief">
     <span class="sop">SOP M1-ACT3 · RAPID PEROXIDE SCREENING</span>
-    <h1>How can a color test detect peroxide-based explosives?</h1>
+    <h1>Peroxide color test</h1>
     <p class="lede">Security personnel at airports, stadiums, and mail facilities screen surfaces for
     trace explosive residues using rapid point-of-contact tests — no laboratory, no instruments,
     just a swab, a reagent, and a five-second window. The question a screener must answer is
@@ -196,24 +100,26 @@
     </div>
     <div class="stepnav">
       <span class="spacer"></span>
-      <button class="primary" data-goto="tab-val">START METHOD VALIDATION →</button>
+      <button class="primary" data-goto="tab-val">Continue to validation</button>
     </div>
   </section>
 
   <!-- ═══ VALIDATION ═══ -->
-  <section class="panel" id="panel-val" role="tabpanel" aria-labelledby="tab-val" hidden>
-    <h1>Part 1 — Validate the method</h1>
+  <section class="panel" id="panel-val" role="tabpanel" tabindex="-1" aria-labelledby="tab-val" hidden>
+    <h1>Validate the method</h1>
     <p class="lede">You prepared solutions A–F by serial dilution: transfer 5 mL of the previous
     solution, add 15 mL of DI water — a 1:4 dilution at each step. Add reagent to each well, start
     the timer, and record the result.</p>
 
     <div class="stepcard">
       <span class="steptag">Serial dilution series &amp; color test results</span>
-      <table class="data">
-        <caption>Dilution series (prepared) and 5-second color test result</caption>
-        <thead><tr><th scope="col">Solution</th><th scope="col">Transferred (mL)</th><th scope="col">Water added (mL)</th><th scope="col">Concentration (‰)</th><th scope="col">Result</th></tr></thead>
-        <tbody id="dilRows"></tbody>
-      </table>
+      <div class="worksheet-table" tabindex="0" role="region" aria-labelledby="worksheet-table-caption-1">
+        <table class="data">
+          <caption id="worksheet-table-caption-1">Dilution series (prepared) and 5-second color test result</caption>
+          <thead><tr><th scope="col">Solution</th><th scope="col">Transferred (mL)</th><th scope="col">Water added (mL)</th><th scope="col">Concentration (‰)</th><th scope="col">Result</th></tr></thead>
+          <tbody id="dilRows"></tbody>
+        </table>
+      </div>
       <div class="plate">
         <h3>Well plate — live view</h3>
         <div id="plateBox" role="img" aria-label="Well plate diagram showing recorded color test results for wells A through F"></div>
@@ -224,46 +130,50 @@
       <span class="steptag">Detection limit</span>
       <p class="help">The detection limit is the <b>lowest concentration that produced a positive
       result</b> within five seconds. Based on your results above, record it here.</p>
-      <table class="data">
-        <caption>Method detection limit</caption>
-        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">detection limit</th>
-            <td data-label="Value">
-              <select class="cell" id="DL" aria-label="Detection limit concentration in parts per thousand">
-                <option value="">— select concentration —</option>
-                <option value="30.0">30.0 ‰ (solution A)</option>
-                <option value="7.50">7.50 ‰ (solution B)</option>
-                <option value="1.88">1.88 ‰ (solution C)</option>
-                <option value="0.47">0.47 ‰ (solution D)</option>
-                <option value="0.12">0.12 ‰ (solution E)</option>
-                <option value="0.03">0.03 ‰ (solution F)</option>
-              </select>
-            </td></tr>
-        </tbody>
-      </table>
+      <div class="worksheet-table" tabindex="0" role="region" aria-labelledby="worksheet-table-caption-2">
+        <table class="data">
+          <caption id="worksheet-table-caption-2">Method detection limit</caption>
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">detection limit</th>
+              <td data-label="Value">
+                <select class="cell" id="DL" aria-label="Detection limit concentration in parts per thousand">
+                  <option value="">— select concentration —</option>
+                  <option value="30.0">30.0 ‰ (solution A)</option>
+                  <option value="7.50">7.50 ‰ (solution B)</option>
+                  <option value="1.88">1.88 ‰ (solution C)</option>
+                  <option value="0.47">0.47 ‰ (solution D)</option>
+                  <option value="0.12">0.12 ‰ (solution E)</option>
+                  <option value="0.03">0.03 ‰ (solution F)</option>
+                </select>
+              </td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="stepnav">
-      <button class="ghost" data-goto="tab-brief">← PROTOCOL</button>
+      <button class="ghost" data-goto="tab-brief">Back to briefing</button>
       <span class="spacer"></span>
-      <button class="primary" data-goto="tab-screen">CONTINUE TO SCREENING →</button>
+      <button class="primary" data-goto="tab-screen">Continue to screening</button>
     </div>
   </section>
 
   <!-- ═══ SCREENING ═══ -->
-  <section class="panel" id="panel-screen" role="tabpanel" aria-labelledby="tab-screen" hidden>
-    <h1>Part 2 — Screen the unknown samples</h1>
+  <section class="panel" id="panel-screen" role="tabpanel" tabindex="-1" aria-labelledby="tab-screen" hidden>
+    <h1>Screen the unknown samples</h1>
     <p class="lede">Four fabric swabs were collected from luggage surfaces. Swab each with reagent,
     time five seconds, record the result — then make the screening decision.
     <span id="dlRecap" style="font-weight:600"></span></p>
 
     <div class="stepcard">
       <span class="steptag">Field samples &amp; screening decisions</span>
-      <table class="data">
-        <caption>Unknown sample results and dispositions</caption>
-        <thead><tr><th scope="col">Sample</th><th scope="col">Result</th><th scope="col">Screening decision</th></tr></thead>
-        <tbody id="unkRows"></tbody>
-      </table>
+      <div class="worksheet-table" tabindex="0" role="region" aria-labelledby="worksheet-table-caption-3">
+        <table class="data">
+          <caption id="worksheet-table-caption-3">Unknown sample results and dispositions</caption>
+          <thead><tr><th scope="col">Sample</th><th scope="col">Result</th><th scope="col">Screening decision</th></tr></thead>
+          <tbody id="unkRows"></tbody>
+        </table>
+      </div>
       <div class="callout">
         <b>Interpreting a negative:</b> a negative result does <em>not</em> prove the absence of
         peroxide — it means any peroxide present is below the detection limit of this test. That
@@ -271,41 +181,43 @@
       </div>
     </div>
     <div class="stepnav">
-      <button class="ghost" data-goto="tab-val">← VALIDATION</button>
+      <button class="ghost" data-goto="tab-val">Back to validation</button>
       <span class="spacer"></span>
-      <button class="primary" data-goto="tab-report">CONTINUE TO REPORT →</button>
+      <button class="primary" data-goto="tab-report">Review evidence</button>
     </div>
   </section>
 
   <!-- ═══ REPORT ═══ -->
-  <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
-    <h1>Screening report — export</h1>
+  <section class="panel" id="panel-report" role="tabpanel" tabindex="-1" aria-labelledby="tab-report" hidden>
+    <h1>Evidence report</h1>
     <p class="lede">Review the summary, then download the PDF report and submit it in Canvas with
     your answers. The report follows the format of a real rapid-screening record: method, detection
     limit, results, dispositions, and the analyst of record.</p>
     <div class="summary-grid" id="summaryGrid"></div>
     <div class="report-actions">
-      <button class="primary" id="pdfBtn">⬇ Download PDF report</button>
+      <button class="primary" id="pdfBtn">Download PDF</button>
       <button class="ghost" id="printBtn">Print view</button>
       <span id="reportStatus" role="status"></span>
     </div>
     <div class="stepnav">
-      <button class="ghost" data-goto="tab-screen">← SCREENING</button>
+      <button class="ghost" data-goto="tab-screen">Back to screening</button>
     </div>
   </section>
 
 </main>
 
-<aside class="rail" aria-label="Quality assurance checks">
+<aside class="rail" aria-label="Quality assurance support">
   <div class="comms">
-    <header><b>QA REVIEW · AUTOMATED CHECKS</b></header>
-    <div class="feed" id="commsFeed" aria-live="polite"></div>
+    <div class="support-heading"><span class="avatar" aria-hidden="true">QA</span><div><b>Quality assurance</b><small>Automated worksheet checks</small></div></div>
+    <div class="feed" id="commsFeed" role="log" aria-live="polite" aria-label="Quality assurance updates"></div>
   </div>
 </aside>
 </div>
 
-<footer>Field Screening Laboratory worksheet · proof of concept · data stays on this device (autosaved locally) · report exports to PDF</footer>
+<footer class="lab-footer">Your work is saved in this browser. Use your evidence to answer the graded questions in Canvas.</footer>
 
+
+<script src="lab-notebook.js"></script>
 <script>
 "use strict";
 const STORE_KEY="screening-perox-v1";
@@ -457,11 +369,11 @@ function refreshNudges(){
   const goods=active.filter(r=>r.level==="good");
   let html="";
   if(!filledCount(ALL_KEYS)){
-    html='<div class="msg"><b>QA</b>Worksheet open. Record a P or N for each well as you test — the plate diagram fills in as you go, and these checks review your entries automatically.</div>';
+    html='<div class="msg"><b>Quality assurance</b>Record P or N for each well. The plate diagram and the checks update as you enter results.</div>';
   }
-  warns.forEach(r=>{ html+='<div class="msg warn"><b>QA · Flag</b>'+r.msg+'</div>'; });
-  goods.forEach(r=>{ html+='<div class="msg good"><b>QA · Pass</b>'+r.msg+'</div>'; });
-  if(!html) html='<div class="msg"><b>QA</b>No flags on current entries.</div>';
+  warns.forEach(r=>{ html+='<div class="msg warn"><b>Check your entries</b>'+r.msg+'</div>'; });
+  goods.forEach(r=>{ html+='<div class="msg good"><b>Evidence recorded</b>'+r.msg+'</div>'; });
+  if(!html) html='<div class="msg"><b>Quality assurance</b>Continue logging your observations. Review any flags before downloading the report.</div>';
   feed.innerHTML=html;
 }
 
@@ -510,78 +422,165 @@ function chartPngForPdf(boxId,w,h){
 async function buildPdf(){
   const status=$("reportStatus");
   const lib=window.jspdf && window.jspdf.jsPDF;
-  if(!lib){ status.textContent="PDF library offline — opening print view instead."; setTimeout(()=>window.print(),300); return; }
+  if(!lib){ status.textContent="PDF export is unavailable. Opening print view instead."; setTimeout(()=>window.print(),300); return; }
   const platePng=await chartPngForPdf("plateBox",460,130);
   const doc=new lib({unit:"pt",format:"letter"});
-  const W=doc.internal.pageSize.getWidth(), M=54, bottom=730; let y=64;
-  const ensure=h=>{ if(y+h>bottom){ doc.addPage(); y=64; } };
-  doc.setFont("helvetica","bold"); doc.setFontSize(14);
-  doc.text("RAPID SCREENING REPORT — PEROXIDE COLOR TEST",M,y); y+=18;
-  doc.setFont("helvetica","normal"); doc.setFontSize(10);
-  doc.text("Field Screening Laboratory  ·  SOP M1-ACT3  ·  starch-KI reagent, 5-second window",M,y); y+=14;
-  doc.text("Analyst: "+(state.agent||"(unnamed)")+"    Date: "+new Date().toLocaleString(),M,y); y+=10;
-  doc.setDrawColor(120); doc.line(M,y,W-M,y); y+=20;
+  const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=48;
+  let y=48, page=1;
+  const txt=(s,x,yy,opts)=>doc.text(String(s),x,yy,opts||{});
+  const footer=()=>{
+    doc.setDrawColor(180); doc.setLineWidth(0.4); doc.line(M,H-42,W-M,H-42);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(100);
+    txt("Generated by ITE Lab Notebook  |  digital replacement for the Peroxide Screening SOP  |  answers graded in Canvas", M, H-28);
+    txt("Page "+page, W-M, H-28, {align:"right"});
+    doc.setTextColor(0,0,0);
+  };
+  const ensure=h=>{ if(y+h>H-60){ footer(); doc.addPage(); page+=1; y=48; } };
+  const wrap=(s,x,yy,maxW,size,font,style,lineH)=>{
+    doc.setFont(font,style); doc.setFontSize(size);
+    const lines=doc.splitTextToSize(String(s),maxW);
+    lines.forEach(l=>{ ensure(lineH); txt(l,x,yy); yy+=lineH; });
+    return yy;
+  };
 
-  doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
-  doc.text("1. Method validation — serial dilution series",M,y); y+=6;
-  doc.setDrawColor(180); doc.line(M,y,W-M,y); y+=14;
-  doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
-  SOLUTIONS.forEach(sol=>{
-    ensure(15);
+  // Header band
+  doc.setFillColor(15,34,56);
+  doc.rect(0,0,W,78,"F");
+  doc.setTextColor(255,255,255);
+  doc.setFont("helvetica","bold"); doc.setFontSize(14);
+  txt("ITE LAB NOTEBOOK",M,28);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9);
+  txt("Module 1  |  Act 3: Rapid screening  |  Peroxide color test (starch-KI, 5-second window)",M,44);
+  txt("Validate a detection limit with a dilution series, then screen four unknown samples",M,58);
+  doc.setFontSize(8);
+  txt("Analyst: "+(state.agent||"(unnamed)"),W-M,28,{align:"right"});
+  txt("Exported: "+new Date().toLocaleString(),W-M,42,{align:"right"});
+  y=96; doc.setTextColor(0,0,0);
+
+  // Purpose
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Purpose",M,y); y+=14;
+  y=wrap(
+    "A serial dilution series of known peroxide standards is read within a 5-second window to establish the "+
+    "detection limit of the starch-KI color test. The same method is then applied to four unknown samples to "+
+    "decide whether each is clear or needs referral for investigation. Graded answers are submitted in Canvas; "+
+    "this notebook is the record of entries and intermediate work.",
+    M, y, W-2*M, 9, "helvetica", "normal", 12);
+  y+=10;
+
+  // Table 1 — standards
+  const COLS=[M, M+140, M+280, W-M];
+  const colW=[COLS[1]-COLS[0], COLS[2]-COLS[1], COLS[3]-COLS[2]];
+  const rowH=16;
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Table 1. Method validation — serial dilution series",M,y); y+=8;
+  let tableTop=y+6;
+  doc.setFillColor(230,236,242); doc.rect(M,tableTop,W-2*M,rowH,"F");
+  doc.setDrawColor(120); doc.setLineWidth(0.6);
+  doc.rect(M,tableTop,W-2*M,rowH*(1+SOLUTIONS.length),"S");
+  doc.setTextColor(40,50,60);
+  ["Solution","Concentration (permille)","Result"].forEach((h,i)=>{ doc.setFont("helvetica","bold"); doc.setFontSize(8); txt(h,COLS[i]+4,tableTop+11); });
+  y=tableTop+rowH;
+  SOLUTIONS.forEach((sol,ri)=>{
+    if(ri%2===1){ doc.setFillColor(245,248,251); doc.rect(M,y,W-2*M,rowH,"F"); }
+    doc.setDrawColor(180); doc.setLineWidth(0.3); doc.line(M,y,W-M,y);
     const r=state.cells["R_"+sol.id];
-    doc.text("Solution "+sol.id+"   "+sol.concTxt+" permille",M,y);
-    doc.text(r==="P"?"POSITIVE":r==="N"?"negative":"— not recorded —",W-M,y,{align:"right"});
-    y+=15;
+    doc.setTextColor(0,0,0);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    txt("Solution "+sol.id, COLS[0]+4, y+11);
+    txt(sol.concTxt, COLS[1]+4, y+11);
+    doc.setFont("helvetica","bold");
+    txt(r==="P"?"POSITIVE":r==="N"?"negative":"—", COLS[2]+4, y+11);
+    y+=rowH;
   });
+  doc.setDrawColor(180); doc.setLineWidth(0.4);
+  [COLS[1],COLS[2]].forEach(x=>doc.line(x,tableTop,x,tableTop+rowH*(1+SOLUTIONS.length)));
+  y+=14;
+
+  // Plate image
   if(platePng){
-    y+=4; ensure(120);
+    ensure(120);
+    doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(0,0,0);
+    txt("Plate record",M,y); y+=8;
     doc.addImage(platePng,"PNG",M,y,360,102); y+=112;
   }
-  y+=6; ensure(20);
-  doc.setFont("helvetica","bold");
-  doc.text("Detection limit: "+(state.cells["DL"] ? state.cells["DL"]+" permille" : "— not recorded —"),M,y); y+=22;
 
-  ensure(90);
-  doc.text("2. Sample screening results",M,y); y+=6;
-  doc.setDrawColor(180); doc.line(M,y,W-M,y); y+=14;
-  doc.setFont("helvetica","normal");
-  SAMPLES.forEach(n=>{
-    ensure(15);
+  // Detection limit
+  ensure(30);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(0,0,0);
+  txt("Detection limit (lowest standard still read as POSITIVE)",M,y); y+=14;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  txt(state.cells["DL"] ? state.cells["DL"]+" permille" : "— not recorded —", M, y); y+=16;
+
+  // Table 2 — samples
+  ensure(40+SAMPLES.length*rowH);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10);
+  txt("Table 2. Sample screening results",M,y); y+=8;
+  tableTop=y+6;
+  doc.setFillColor(230,236,242); doc.rect(M,tableTop,W-2*M,rowH,"F");
+  doc.setDrawColor(120); doc.setLineWidth(0.6);
+  doc.rect(M,tableTop,W-2*M,rowH*(1+SAMPLES.length),"S");
+  doc.setTextColor(40,50,60);
+  ["Sample","Color-test result","Decision"].forEach((h,i)=>{ doc.setFont("helvetica","bold"); doc.setFontSize(8); txt(h,COLS[i]+4,tableTop+11); });
+  y=tableTop+rowH;
+  SAMPLES.forEach((n,ri)=>{
+    if(ri%2===1){ doc.setFillColor(245,248,251); doc.rect(M,y,W-2*M,rowH,"F"); }
+    doc.setDrawColor(180); doc.setLineWidth(0.3); doc.line(M,y,W-M,y);
     const r=state.cells["U_"+n], d=state.cells["D_"+n];
-    doc.text("Sample "+n,M,y);
-    doc.text((r==="P"?"POSITIVE":r==="N"?"negative":"—")+"   ·   "+
-      (d==="refer"?"REFER FOR INVESTIGATION":d==="clear"?"clear":"—"),W-M,y,{align:"right"});
-    y+=15;
+    doc.setTextColor(0,0,0);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    txt("Sample "+n, COLS[0]+4, y+11);
+    txt(r==="P"?"POSITIVE":r==="N"?"negative":"—", COLS[1]+4, y+11);
+    doc.setFont("helvetica","bold");
+    txt(d==="refer"?"REFER FOR INVESTIGATION":d==="clear"?"clear":"—", COLS[2]+4, y+11);
+    y+=rowH;
   });
-  y+=10; ensure(60);
-  doc.setFontSize(8.5); doc.setTextColor(90);
-  const note="Interpretation: a negative result indicates that any peroxide present is below the detection limit of this test; it does not establish the absence of peroxide residue.";
-  doc.text(doc.splitTextToSize(note,W-2*M),M,y); y+=26;
-  ensure(40);
-  doc.setTextColor(0); doc.setFontSize(10);
-  doc.text("Analyst signature: ______________________________",M,y+10);
+  doc.setDrawColor(180); doc.setLineWidth(0.4);
+  [COLS[1],COLS[2]].forEach(x=>doc.line(x,tableTop,x,tableTop+rowH*(1+SAMPLES.length)));
+  y+=16;
+
+  // Notebook note
+  ensure(60);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(0,0,0);
+  txt("Notebook note",M,y); y+=14;
+  const dl=state.cells["DL"];
+  const haveAll=SAMPLES.every(n=>state.cells["D_"+n]);
+  let note;
+  if(dl && haveAll){
+    const refers=SAMPLES.filter(n=>state.cells["D_"+n]==="refer").length;
+    note="Detection limit established at "+dl+" permille. "+refers+" of "+SAMPLES.length+" samples flagged for referral. "+
+         "A negative result means any peroxide present is below the detection limit — it does not establish the absence of peroxide residue. "+
+         "Report your interpretations through the mission memo in Canvas.";
+  } else {
+    note="One or more required cells were empty at the time of this export (detection limit or sample decisions). "+
+         "Complete those entries before answering the mission-memo questions in Canvas.";
+  }
+  y=wrap(note, M, y, W-2*M, 9, "helvetica", "normal", 12);
+  y+=10;
+
+  // Method/decision box
+  ensure(50);
+  doc.setDrawColor(15,34,56); doc.setFillColor(245,248,251);
+  doc.roundedRect(M, y, W-2*M, 36, 3, 3, "FD");
+  doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(15,34,56);
+  txt("Decision rule", M+10, y+14);
+  doc.setFont("courier","normal"); doc.setFontSize(10);
+  txt("positive color within 5 s  ->  REFER FOR INVESTIGATION     |     no color within 5 s  ->  clear (below detection limit)", M+10, y+28);
+  y+=48;
+  doc.setTextColor(0,0,0);
+
+  footer();
   const agent=(state.agent||"analyst").replace(/[^A-Za-z0-9_-]+/g,"_");
-  doc.save("Peroxide_Screening_Report_"+agent+".pdf");
-  status.textContent="Report downloaded. Attach it to your Canvas submission.";
+  doc.save("ITE_M1A3_Peroxide_Notebook_"+agent+".pdf");
+  status.textContent="PDF downloaded. Use your evidence to answer the graded questions in Canvas.";
 }
 
 /* ═════════ tabs / theme / reset ═════════ */
 function initTabs(){
-  const tabs=[...document.querySelectorAll('[role="tab"]')];
-  function select(id, scroll){
-    tabs.forEach(t=>{
-      const on=t.id===id;
-      t.setAttribute("aria-selected",on);
-      $(t.getAttribute("aria-controls")).hidden=!on;
-    });
+  initNotebookTabs(state.tab, { onSelect(id){
     state.tab=id; save();
     if(id==="tab-report") refreshSummary();
-    if(scroll){ window.scrollTo(0,0); $(id).focus({preventScroll:true}); }
-  }
-  tabs.forEach(t=>t.addEventListener("click",()=>select(t.id)));
-  document.querySelectorAll("[data-goto]").forEach(btn=>
-    btn.addEventListener("click",()=>select(btn.dataset.goto,true)));
-  select(state.tab && $(state.tab) ? state.tab : "tab-brief");
+  } });
 }
 function initTheme(){
   const btn=$("themeBtn");
@@ -590,7 +589,7 @@ function initTheme(){
   apply();
 }
 $("resetBtn").addEventListener("click",()=>{
-  if(confirm("Clear all recorded data on this device? This cannot be undone.")){
+  if(confirm("Reset this notebook and clear its saved entries on this device?")){
     localStorage.removeItem(STORE_KEY);
     location.reload();
   }
